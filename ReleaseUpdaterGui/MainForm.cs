@@ -144,6 +144,7 @@ namespace ReleaseUpdaterGui
                 "ReleaseUpdaterForSpotify",
                 updateCheckHttpClient,
                 selfUpdateHttpClient);
+            appUpdater.BeforeUpdate = _ => PrepareForUpdate();
 
             trackedSongsStore = new TrackedSongsStore(dataPaths);
             unreleasedSongsReportWriter = new UnreleasedSongsReportWriter(dataPaths);
@@ -648,6 +649,24 @@ namespace ReleaseUpdaterGui
         private void RunAvailabilityTimer_Tick(object? sender, EventArgs e)
         {
             controller.RefreshRunAvailability();
+        }
+
+        // Asked after "Update now", before anything is downloaded: at the end of an update the program is closed with Application.Exit(),
+        // where the question of OnFormClosing does not work. So a running run or an open (not yet confirmed) box stops the update here.
+        private bool PrepareForUpdate()
+        {
+            if (controller.IsRunInProgress || IsSettingEditActive())
+            {
+                ShowInfo(
+                    AppLocalization.Get(AppStrings.MainFormUpdateNotNow),
+                    AppLocalization.Get(AppStrings.MainFormWindowTitle));
+
+                return false;
+            }
+
+            saveSettingsLater?.Flush();
+
+            return true;
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

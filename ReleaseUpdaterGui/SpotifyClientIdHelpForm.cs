@@ -51,7 +51,7 @@ namespace ReleaseUpdaterGui
             instructionsTextBox.Dock = DockStyle.Fill;
             instructionsTextBox.Multiline = true;
             instructionsTextBox.ReadOnly = true;
-            instructionsTextBox.ScrollBars = ScrollBars.None;
+            instructionsTextBox.ScrollBars = ScrollBars.Vertical;
             instructionsTextBox.TabStop = false;
             instructionsTextBox.WordWrap = true;
             instructionsTextBox.Margin = new Padding(0, 0, 0, 12);
@@ -82,7 +82,7 @@ namespace ReleaseUpdaterGui
             Button dashboardButton = UIStyles.Buttons.CreateStandard(
                 AppLocalization.Get(AppStrings.HelpFormDashboardButton),
                 AppLocalization.Get(AppStrings.HelpFormDashboardAccessibleName),
-                new Size(220, 32),
+                new Size(350, 32),
                 true);
             dashboardButton.Margin = new Padding(0, 4, 0, 4);
             dashboardButton.Click += (_, _) => CopyRedirectUriAndOpenDashboard();

@@ -183,7 +183,7 @@ namespace ReleaseUpdaterGui
             txtOutput = UIStyles.TextBoxes.CreatePrimary();
             txtOutput.Dock = DockStyle.Fill;
             txtOutput.Multiline = true;
-            txtOutput.ScrollBars = ScrollBars.None;
+            txtOutput.ScrollBars = ScrollBars.Vertical;
             txtOutput.WordWrap = true;
             txtOutput.ReadOnly = true;
             txtOutput.TabStop = false;

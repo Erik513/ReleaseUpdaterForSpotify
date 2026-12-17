@@ -28,6 +28,7 @@ namespace ReleaseUpdaterGui
         private static readonly Size ActionIconButtonSize = new(48, 34);
         private const int PropertyIconColumnWidth = 54;
         private const int PropertyRowHeight = 34;
+        private const string TitleImageResource = "ReleaseUpdaterGui.Assets.Pictures.SpotifyReleaseUpdater.png";
         private const int DescriptionLines = 3;
 
         private readonly AppDataPaths dataPaths;
@@ -108,17 +109,23 @@ namespace ReleaseUpdaterGui
 
         public bool IsShuttingDown => IsClosing || IsDisposed;
 
-        public MainForm() : base(
+        public MainForm() : this(AppDataPaths.CreateDefault())
+        {
+        }
+
+        /// <param name="paths">The folder with the settings, the sign-in, the reports and the song list. A test gives one of its own,
+        /// so that nothing it does in the window reaches the files of the user.</param>
+        public MainForm(AppDataPaths paths) : base(
             FormOptions.CreateStandard(
                 title: AppLocalization.Get(AppStrings.MainFormWindowTitle),
                 titleTextAlign: ContentAlignment.MiddleCenter,
                 backColor: UIStyles.Colors.BackgroundDarkElevated,
-                icon: LoadTitleImage(),
+                icon: UIStyles.Icons.LoadEmbedded(typeof(MainForm).Assembly, TitleImageResource),
                 windowIcon: LoadWindowIcon()))
         {
             InitializeComponent();
 
-            dataPaths = AppDataPaths.CreateDefault();
+            dataPaths = paths;
             settingsStore = new JsonSettingsStore(dataPaths);
             tokenStore = new FileTokenStore(dataPaths);
             clientIdProvider = new SettingsSpotifyClientIdProvider(settingsStore);
@@ -243,7 +250,7 @@ namespace ReleaseUpdaterGui
         {
             UIStyles.Buttons.SetColors(
                 btnClientIdStatus,
-                UIStyles.Colors.CreateSet(GetClientIdStatusColor(statusKind)));
+                GetClientIdStatusColors(statusKind));
             btnClientIdStatus.AccessibleName = status;
             spotifyAuthToolTip?.SetToolTip(btnClientIdStatus, status);
         }
@@ -520,15 +527,6 @@ namespace ReleaseUpdaterGui
         {
             Text = AppLocalization.Get(AppStrings.MainFormWindowTitle);
 
-            txtPlaylistDescription.PlaceholderText = AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionPlaceholder);
-            spotifyAuthToolTip?.SetToolTip(
-                txtPlaylistDescription,
-                AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionTooltip));
-            txtSpotifyClientId.PlaceholderText = AppLocalization.Get(AppStrings.MainFormClientIdPlaceholder);
-            spotifyAuthToolTip?.SetToolTip(
-                txtSpotifyClientId,
-                AppLocalization.Get(AppStrings.MainFormClientIdTooltip));
-
             btnLogin.SetTooltips(
                 AppLocalization.Get(AppStrings.MainFormSignInTooltip),
                 AppLocalization.Get(AppStrings.MainFormSignOutTooltip));
@@ -536,8 +534,6 @@ namespace ReleaseUpdaterGui
                 AppLocalization.Get(AppStrings.MainFormSignInAccessibleName),
                 AppLocalization.Get(AppStrings.MainFormSignOutAccessibleName));
 
-            UIStyles.Buttons.UpdateTooltip(btnOpenReport, AppLocalization.Get(AppStrings.MainFormOpenReport));
-            UIStyles.Buttons.UpdateTooltip(btnUnreleasedSongs, AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs));
             btnRun.SetTooltips(
                 AppLocalization.Get(AppStrings.UpdatePlaylist),
                 AppLocalization.Get(AppStrings.MainFormCancelUpdate));
@@ -718,27 +714,6 @@ namespace ReleaseUpdaterGui
 
         // Embedded (not loose Content files) so the logo and window icon survive being
         // distributed as a single self-contained exe with nothing copied alongside it.
-        private static Image? LoadTitleImage()
-        {
-            try
-            {
-                using Stream? stream = typeof(MainForm).Assembly.GetManifestResourceStream(
-                    "ReleaseUpdaterGui.Assets.Pictures.SpotifyReleaseUpdater.png");
-
-                if (stream is null)
-                {
-                    return null;
-                }
-
-                using Bitmap loaded = new(stream);
-                return new Bitmap(loaded);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
         private static Icon? LoadWindowIcon()
         {
             try
@@ -770,16 +745,16 @@ namespace ReleaseUpdaterGui
             return !txtPlaylistName.IsLocked || !txtPlaylistDescription.IsLocked || !txtSpotifyClientId.IsLocked;
         }
 
-        private static Color GetClientIdStatusColor(
+        private static ErikwnkWFUI.Styles.UIColorSet GetClientIdStatusColors(
             ClientIdStatusKind statusKind)
         {
             return statusKind switch
             {
-                ClientIdStatusKind.Missing => Color.FromArgb(190, 55, 55),
-                ClientIdStatusKind.Configured => Color.FromArgb(40, 115, 180),
-                ClientIdStatusKind.TestMode => Color.FromArgb(33, 150, 83),
-                ClientIdStatusKind.Cooldown => Color.FromArgb(190, 55, 55),
-                _ => Color.FromArgb(90, 100, 110)
+                ClientIdStatusKind.Missing => UIStyles.Colors.Sets.Red,
+                ClientIdStatusKind.Configured => UIStyles.Colors.Sets.Blue,
+                ClientIdStatusKind.TestMode => UIStyles.Colors.Sets.Green,
+                ClientIdStatusKind.Cooldown => UIStyles.Colors.Sets.Red,
+                _ => UIStyles.Colors.Sets.Gray
             };
         }
 

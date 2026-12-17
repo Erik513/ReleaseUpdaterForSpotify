@@ -1,3 +1,4 @@
+using ErikwnkCore;
 using System.Drawing;
 using ErikwnkWFUI;
 using ReleaseUpdater.Core.Services;
@@ -18,7 +19,8 @@ public sealed class WindowRenderTests
     {
         RunOnStaThread(() =>
         {
-            using MainForm form = new MainForm();
+            using TemporaryData data = new();
+            using MainForm form = new(data.Paths);
             using Bitmap picture = UITesting.Render(form);
 
             Assert.Equal(form.Width, picture.Width);
@@ -37,6 +39,53 @@ public sealed class WindowRenderTests
                 UITesting.Render(form, Path.Combine(folder, "main.png"));
             }
         });
+    }
+
+    // Verifies that the texts of the main window follow a change of the language, and that what this saves goes into the folder the
+    // window was given - never into the folder of the user.
+    [Fact]
+    public void MainForm_FollowsTheLanguage_AndSavesIntoItsOwnFolder()
+    {
+        RunOnStaThread(() =>
+        {
+            const System.Reflection.BindingFlags nonPublic = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            AppLanguage before = AppLocalization.Language;
+            using TemporaryData data = new();
+
+            try
+            {
+                AppLocalization.Language = AppLanguage.English;
+                using MainForm form = new(data.Paths);
+                using Bitmap picture = UITesting.Render(form);
+
+                AppLocalization.Language = AppLanguage.German;
+                Application.DoEvents();
+
+                TextBox clientId = (TextBox)typeof(MainForm).GetField("txtSpotifyClientId", nonPublic)!.GetValue(form)!;
+                Assert.Equal(AppLocalization.Get(ReleaseUpdater.Core.Localization.AppStrings.MainFormClientIdPlaceholder), clientId.PlaceholderText);
+                Assert.True(File.Exists(data.Paths.SettingsPath), "the choice of the language is saved in the folder of the window");
+            }
+            finally
+            {
+                AppLocalization.Language = before;
+            }
+        });
+    }
+
+    // A data folder of its own for a test, deleted afterwards.
+    private sealed class TemporaryData : IDisposable
+    {
+        private readonly string directory = Path.Combine(Path.GetTempPath(), "SpotifyReleaseTests", Guid.NewGuid().ToString("N"));
+
+        public TemporaryData()
+        {
+            Directory.CreateDirectory(directory);
+            Paths = new ReleaseUpdater.Data.Storage.AppDataPaths(directory);
+        }
+
+        public ReleaseUpdater.Data.Storage.AppDataPaths Paths { get; }
+
+        public void Dispose() => Directory.Delete(directory, recursive: true);
     }
 
     // Verifies that the unreleased-songs window can be built and printed, and that the picture is not empty.

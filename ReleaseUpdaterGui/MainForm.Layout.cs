@@ -95,9 +95,8 @@ namespace ReleaseUpdaterGui
             txtPlaylistDescription.MaxLength = ReleaseDefaults.MaxPlaylistDescriptionLength;
             txtPlaylistDescription.EditAccepted += (_, _) => controller.PlaylistDescriptionAccepted();
             txtPlaylistDescription.LockedChanged += EditBox_LockedChanged;
-            spotifyAuthToolTip.SetToolTip(
-                txtPlaylistDescription,
-                AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionTooltip));
+            UIStyles.Localize(txtPlaylistDescription, box => box.PlaceholderText = AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionPlaceholder));
+            UIStyles.LocalizeTooltip(txtPlaylistDescription, () => AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionTooltip));
 
             numLookbackDays = UIStyles.NumericUpDowns.CreatePrimary(
                 ReleaseDefaults.MinReleaseLookbackDays,
@@ -116,9 +115,8 @@ namespace ReleaseUpdaterGui
             txtSpotifyClientId.EditAccepted += (_, _) => controller.SpotifyClientIdAccepted();
             txtSpotifyClientId.EditCancelled += (_, _) => SetSpotifyClientIdError(null);
             txtSpotifyClientId.LockedChanged += EditBox_LockedChanged;
-            spotifyAuthToolTip.SetToolTip(
-                txtSpotifyClientId,
-                AppLocalization.Get(AppStrings.MainFormClientIdTooltip));
+            UIStyles.Localize(txtSpotifyClientId, box => box.PlaceholderText = AppLocalization.Get(AppStrings.MainFormClientIdPlaceholder));
+            UIStyles.LocalizeTooltip(txtSpotifyClientId, () => AppLocalization.Get(AppStrings.MainFormClientIdTooltip));
 
             BuildPropertyTableRows();
 
@@ -165,12 +163,14 @@ namespace ReleaseUpdaterGui
                 UIStyles.Buttons.Presets.Document,
                 AppLocalization.Get(AppStrings.MainFormOpenReport),
                 ActionIconButtonSize);
+            UIStyles.LocalizeTooltip(btnOpenReport, () => AppLocalization.Get(AppStrings.MainFormOpenReport));
             btnOpenReport.Click += BtnOpenReport_Click;
 
             btnUnreleasedSongs = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Search,
                 AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs),
                 ActionIconButtonSize);
+            UIStyles.LocalizeTooltip(btnUnreleasedSongs, () => AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs));
             btnUnreleasedSongs.Click += BtnUnreleasedSongs_Click;
 
             buttonPanel.Controls.Add(btnRun.Host);
@@ -238,7 +238,7 @@ namespace ReleaseUpdaterGui
                 PropertyColumn.Percent(txtPlaylistName, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowPlaylistDescription),
-                Math.Max(PropertyRowHeight, txtPlaylistDescription.Height + 8),
+                PropertyRowHeight,
                 PropertyColumn.Percent(txtPlaylistDescription, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowLookbackDays),

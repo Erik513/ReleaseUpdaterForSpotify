@@ -28,10 +28,14 @@ namespace ReleaseUpdaterGui
             {
                 if (!guard.IsFirstInstance)
                 {
-                    MessageBox.Show(
-                        AppLocalization.Get(AppStrings.ProgramAlreadyRunningMessage),
-                        AppLocalization.Get(AppStrings.MainFormWindowTitle),
-                        icon: MessageBoxIcon.Info);
+                    // The running window comes forward; the message is only for the case that there is none to bring.
+                    if (!UIStyles.Forms.BringRunningInstanceForward())
+                    {
+                        MessageBox.Show(
+                            AppLocalization.Get(AppStrings.ProgramAlreadyRunningMessage),
+                            AppLocalization.Get(AppStrings.MainFormWindowTitle),
+                            icon: MessageBoxIcon.Info);
+                    }
 
                     return;
                 }

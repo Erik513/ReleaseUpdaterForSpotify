@@ -3,7 +3,6 @@ using ErikwnkWFUI;
 using ErikwnkWFUI.Forms;
 using ReleaseUpdater.Core.Localization;
 using ReleaseUpdater.Spotify.Auth;
-using System.Diagnostics;
 
 namespace ReleaseUpdaterGui
 {
@@ -125,24 +124,7 @@ namespace ReleaseUpdaterGui
         private void CopyRedirectUriAndOpenDashboard()
         {
             CopyText(RedirectUri);
-            OpenDashboard();
-        }
-
-        private void OpenDashboard()
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = DashboardUrl,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                ShowError(
-                    AppLocalization.Get(AppStrings.HelpFormCouldNotOpenDashboardFormat, ex.Message));
-            }
+            UIStyles.Shell.OpenUrl(DashboardUrl, this);
         }
 
         private void CopyText(string text)

@@ -72,6 +72,43 @@ public sealed class WindowRenderTests
         });
     }
 
+    [Theory]
+    [InlineData("de-DE", null, "German")]
+    [InlineData("fr-FR", null, "English")]
+    [InlineData("de-DE", "English", "English")]
+    public void Start_TakesTheWindowsLanguage_OnlyWithoutSavedSettings(string windows, string? saved, string expected)
+    {
+        RunOnStaThread(() =>
+        {
+            AppLanguage before = AppLocalization.Language;
+            System.Globalization.CultureInfo culture = System.Globalization.CultureInfo.CurrentUICulture;
+            using TemporaryData data = new();
+            ReleaseUpdater.Data.Storage.JsonSettingsStore store = new(data.Paths);
+
+            try
+            {
+                if (saved is not null)
+                {
+                    store.Save(new ReleaseUpdater.Core.Models.ReleaseSettings { Language = saved });
+                }
+
+                System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(windows);
+
+                typeof(MainForm).Assembly.GetType("ReleaseUpdaterGui.Program", throwOnError: true)!
+                    .GetMethod("ApplyPersistedLanguage", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                    .Invoke(null, new object[] { data.Paths });
+
+                Assert.Equal(expected, store.Load().Language);
+                Assert.Equal(expected == "German" ? AppLanguage.German : AppLanguage.English, AppLocalization.Language);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentUICulture = culture;
+                AppLocalization.Language = before;
+            }
+        });
+    }
+
     // A data folder of its own for a test, deleted afterwards.
     private sealed class TemporaryData : IDisposable
     {

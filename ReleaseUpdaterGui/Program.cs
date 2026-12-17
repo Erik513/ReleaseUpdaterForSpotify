@@ -13,8 +13,15 @@ namespace ReleaseUpdaterGui
         [STAThread]
         static void Main()
         {
+            AppDataPaths dataPaths = AppDataPaths.CreateDefault();
+
+            // An exception nobody has caught is written to errors.log next to the settings and told in a
+            // themed box. First of all, so it also covers the start itself.
+            ErrorLog.Folder = dataPaths.BaseDirectory;
+            UIStyles.Errors.HandleUnhandled();
+
             AppStrings.Register();
-            ApplyPersistedLanguage();
+            ApplyPersistedLanguage(dataPaths);
 
             // Initialize before the mutex check too, so the "already running"
             // dialog below gets the same visual styles/DPI setup as the main
@@ -49,22 +56,31 @@ namespace ReleaseUpdaterGui
         // initial build both come up in the right language immediately -
         // MainForm's own settings load happens later, in OnShown, which is
         // too late for text built before the form is even shown.
-        private static void ApplyPersistedLanguage()
+        // At the very first start (no settings file yet) the language of Windows is taken and saved,
+        // so that MainForm's load finds it too.
+        private static void ApplyPersistedLanguage(AppDataPaths dataPaths)
         {
             try
             {
-                AppDataPaths dataPaths = AppDataPaths.CreateDefault();
                 JsonSettingsStore settingsStore = new(dataPaths);
+                bool firstStart = !File.Exists(dataPaths.SettingsPath);
                 ReleaseSettings settings = settingsStore.Load().Normalize();
+
+                if (firstStart)
+                {
+                    settings.Language = UIStyles.SystemLanguage == UILanguage.German ? "German" : "English";
+                    settingsStore.Save(settings);
+                }
 
                 UIStyles.SetLanguage(
                     string.Equals(settings.Language, "German", StringComparison.OrdinalIgnoreCase)
                         ? AppLanguage.German
                         : AppLanguage.English);
             }
-            catch
+            catch (Exception ex)
             {
-                // Falls back to the default (English) if settings can't be read yet.
+                // Falls back to the default (English) if settings can't be read or written.
+                ErrorLog.Write("Applying the saved language", ex);
             }
         }
     }

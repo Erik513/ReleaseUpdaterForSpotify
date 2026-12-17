@@ -243,25 +243,6 @@ namespace ReleaseUpdaterGui
                 PropertyRowHeight,
                 PropertyColumn.Auto(numLookbackDays));
 
-            CenterPropertyTableText(propertyTable);
-        }
-
-        private static void CenterPropertyTableText(Control parent)
-        {
-            foreach (Control child in parent.Controls)
-            {
-                if (child is Label label)
-                {
-                    label.TextAlign = ContentAlignment.MiddleLeft;
-                    label.Margin = new Padding(
-                        label.Margin.Left,
-                        0,
-                        label.Margin.Right,
-                        0);
-                }
-
-                CenterPropertyTableText(child);
-            }
         }
     }
 }

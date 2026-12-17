@@ -59,11 +59,6 @@ namespace ReleaseUpdaterGui
             txtLink.MaxLength = 2000;
             txtLink.Dock = DockStyle.Top;
 
-            FlowLayoutPanel buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
-            buttons.Dock = DockStyle.Fill;
-            buttons.FlowDirection = FlowDirection.RightToLeft;
-            buttons.WrapContents = false;
-
             // Symbols, not words: the tooltips say what they are. OK is the green check mark, Cancel the quiet gray one (the red one is
             // for taking the link away).
             Button btnCancel = UIStyles.Buttons.CreateSymbol(
@@ -71,7 +66,6 @@ namespace ReleaseUpdaterGui
                 AppLocalization.Get(AppStrings.UnreleasedLinkCancel),
                 ButtonSize);
             btnCancel.AccessibleName = AppLocalization.Get(AppStrings.UnreleasedLinkCancel);
-            btnCancel.Margin = new Padding(8, 5, 0, 5);
             btnCancel.DialogResult = DialogResult.Cancel;
 
             Button btnOk = UIStyles.Buttons.CreateSymbol(
@@ -79,11 +73,7 @@ namespace ReleaseUpdaterGui
                 AppLocalization.Get(AppStrings.UnreleasedLinkOk),
                 ButtonSize);
             btnOk.AccessibleName = AppLocalization.Get(AppStrings.UnreleasedLinkOk);
-            btnOk.Margin = new Padding(0, 5, 0, 5);
             btnOk.Click += (_, _) => Confirm();
-
-            buttons.Controls.Add(btnCancel);
-            buttons.Controls.Add(btnOk);
 
             // The button that takes the link away stands at the left, away from OK; only for a song that has a link.
             Button? btnRemove = null;
@@ -95,27 +85,17 @@ namespace ReleaseUpdaterGui
                     AppLocalization.Get(AppStrings.UnreleasedLinkRemove),
                     ButtonSize);
                 btnRemove.AccessibleName = AppLocalization.Get(AppStrings.UnreleasedLinkRemove);
-                btnRemove.Margin = new Padding(0, 5, 0, 5);
                 btnRemove.Click += (_, _) => RemoveLink();
             }
 
-            TableLayoutPanel bottom = UIStyles.TableLayoutPanels.CreateTransparent(columnCount: 2, rowCount: 1);
-            bottom.Dock = DockStyle.Fill;
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ButtonSize.Width + 12));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            if (btnRemove is not null)
-            {
-                bottom.Controls.Add(btnRemove, 0, 0);
-            }
-
-            bottom.Controls.Add(buttons, 1, 0);
+            TableLayoutPanel buttons = UIStyles.FlowLayoutPanels.CreateButtonRow(new Control[] { btnOk, btnCancel }, btnRemove);
+            buttons.Dock = DockStyle.Fill;
+            buttons.Padding = new Padding(0);
 
             layout.Controls.Add(lblPrompt, 0, 0);
             layout.Controls.Add(lblHint, 0, 1);
             layout.Controls.Add(txtLink, 0, 2);
-            layout.Controls.Add(bottom, 0, 3);
+            layout.Controls.Add(buttons, 0, 3);
             ContentPanel.Controls.Add(layout);
 
             CancelButton = btnCancel;

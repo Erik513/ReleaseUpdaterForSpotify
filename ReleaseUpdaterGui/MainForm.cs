@@ -23,7 +23,7 @@ namespace ReleaseUpdaterGui
         private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(8);
         private const int SettingsSaveDelayMilliseconds = 400;
 
-        private DelayedAction? saveSettingsLater;
+        private Debouncer? saveSettingsLater;
         private static readonly Size PropertyIconButtonSize = new(36, 30);
         private static readonly Size ActionIconButtonSize = new(48, 34);
         private const int PropertyIconColumnWidth = 54;
@@ -120,7 +120,9 @@ namespace ReleaseUpdaterGui
                 titleTextAlign: ContentAlignment.MiddleCenter,
                 backColor: UIStyles.Colors.BackgroundDarkElevated,
                 icon: UIStyles.Icons.LoadEmbedded(typeof(MainForm).Assembly, TitleImageResource),
-                windowIcon: LoadWindowIcon()))
+                windowIcon: UIStyles.Icons.LoadEmbeddedIcon(
+                    typeof(MainForm).Assembly,
+                    "ReleaseUpdaterGui.Assets.Icons.SpotifyReleaseUpdater_48px.ico")))
         {
             InitializeComponent();
 
@@ -165,7 +167,7 @@ namespace ReleaseUpdaterGui
                 authService,
                 releaseUpdater);
 
-            saveSettingsLater = new DelayedAction(controller.SaveSettingsFromUi, SettingsSaveDelayMilliseconds);
+            saveSettingsLater = UIStyles.Debounce(controller.SaveSettingsFromUi, SettingsSaveDelayMilliseconds);
 
             Size = MinimumSize;
             MinimumSize = new Size(520, 740);
@@ -712,27 +714,6 @@ namespace ReleaseUpdaterGui
 
         // Embedded (not loose Content files) so the logo and window icon survive being
         // distributed as a single self-contained exe with nothing copied alongside it.
-        private static Icon? LoadWindowIcon()
-        {
-            try
-            {
-                using Stream? stream = typeof(MainForm).Assembly.GetManifestResourceStream(
-                    "ReleaseUpdaterGui.Assets.Icons.SpotifyReleaseUpdater_48px.ico");
-
-                if (stream is null)
-                {
-                    return null;
-                }
-
-                using Icon loaded = new(stream);
-                return new Icon(loaded, loaded.Size);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
         private void SetSpotifyAuthToolTip(string text)
         {
             btnLogin.SetTooltips(text, text);

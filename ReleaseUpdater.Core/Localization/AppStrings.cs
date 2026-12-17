@@ -122,7 +122,7 @@ public static class AppStrings
     public const string HelpFormInstructionsStep5 = "HelpForm.Instructions.Step5";
     public const string HelpFormInstructionsClosingNote = "HelpForm.Instructions.ClosingNote";
     public const string HelpFormToastRedirectUriCopied = "HelpForm.ToastRedirectUriCopied";
-    public const string HelpFormCouldNotCopyUriFormat = "HelpForm.CouldNotCopyUriFormat";
+    public const string HelpFormCouldNotCopyUri = "HelpForm.CouldNotCopyUri";
 
     // Program
     public const string ProgramAlreadyRunningMessage = "Program.AlreadyRunningMessage";
@@ -367,7 +367,7 @@ public static class AppStrings
         [HelpFormInstructionsStep5] = "5. Paste the Client ID into this app and save it with the check button.",
         [HelpFormInstructionsClosingNote] = "Do not enter or share a Client Secret.",
         [HelpFormToastRedirectUriCopied] = "Redirect URI copied.",
-        [HelpFormCouldNotCopyUriFormat] = "Could not copy the redirect URI: {0}",
+        [HelpFormCouldNotCopyUri] = "Could not copy the redirect URI. Another program may be holding the clipboard; try again.",
 
         [ProgramAlreadyRunningMessage] = "The application is already running.",
 
@@ -586,7 +586,7 @@ public static class AppStrings
         [HelpFormInstructionsStep5] = "5. Füge die Client-ID in diese App ein und speichere sie mit der Häkchen-Schaltfläche.",
         [HelpFormInstructionsClosingNote] = "Gib kein Client Secret ein und teile es nicht.",
         [HelpFormToastRedirectUriCopied] = "Redirect-URI kopiert.",
-        [HelpFormCouldNotCopyUriFormat] = "Die Redirect-URI konnte nicht kopiert werden: {0}",
+        [HelpFormCouldNotCopyUri] = "Die Redirect-URI konnte nicht kopiert werden. Vielleicht belegt gerade ein anderes Programm die Zwischenablage; versuche es noch einmal.",
 
         [ProgramAlreadyRunningMessage] = "Die Anwendung wird bereits ausgeführt.",
 

@@ -1,8 +1,11 @@
-using ErikwnkCore;
+﻿using ErikwnkCore;
 using System.Drawing;
 using ErikwnkWFUI;
 using ReleaseUpdater.Core.Services;
 using ReleaseUpdaterGui;
+
+// The language of the program is one for the whole process and some tests change it: the tests run one after another.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace ReleaseUpdaterGui.Tests;
 
@@ -104,6 +107,47 @@ public sealed class WindowRenderTests
             finally
             {
                 System.Globalization.CultureInfo.CurrentUICulture = culture;
+                AppLocalization.Language = before;
+            }
+        });
+    }
+
+    // The two small dialogs, in both languages: built and printed, and every button lies inside the window.
+    [Theory]
+    [InlineData(AppLanguage.English)]
+    [InlineData(AppLanguage.German)]
+    public void SmallDialogs_RenderWithAllButtonsInside(AppLanguage language)
+    {
+        RunOnStaThread(() =>
+        {
+            AppLanguage before = AppLocalization.Language;
+
+            try
+            {
+                AppLocalization.Language = language;
+                string? folder = Environment.GetEnvironmentVariable("RELEASEUPDATER_RENDER_DIR");
+                using SpotifyClientIdHelpForm help = new();
+                using LinkForm link = new("Link for Some Song: where did you find this song?", "https://example.com");
+
+                foreach (Form form in new Form[] { help, link })
+                {
+                    using Bitmap picture = UITesting.Render(form);
+                    Assert.True(CountDistinctColors(picture) > 8, "the picture shows more than a flat surface");
+
+                    foreach (Button button in FindAll<Button>(form))
+                    {
+                        Rectangle place = form.RectangleToClient(button.Parent!.RectangleToScreen(button.Bounds));
+                        Assert.True(form.ClientRectangle.Contains(place), $"{form.GetType().Name}: {button.AccessibleName} {place}");
+                    }
+
+                    if (!string.IsNullOrEmpty(folder))
+                    {
+                        UITesting.Render(form, Path.Combine(folder, $"{form.GetType().Name}-{language}.png"));
+                    }
+                }
+            }
+            finally
+            {
                 AppLocalization.Language = before;
             }
         });

@@ -140,17 +140,11 @@ namespace ReleaseUpdaterGui
             lblHint.Dock = DockStyle.Fill;
             lblHint.TextAlign = ContentAlignment.MiddleLeft;
 
-            FlowLayoutPanel buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
-            buttons.Dock = DockStyle.Fill;
-            buttons.FlowDirection = FlowDirection.RightToLeft;
-            buttons.WrapContents = false;
-
             Button btnCancel = UIStyles.Buttons.CreateStandard(
                 AppLocalization.Get(AppStrings.ImportColumnsCancel),
                 AppLocalization.Get(AppStrings.ImportColumnsCancel),
                 new Size(110, 32),
                 true);
-            btnCancel.Margin = new Padding(8, 6, 0, 6);
             btnCancel.DialogResult = DialogResult.Cancel;
 
             btnOk = UIStyles.Buttons.CreatePrimary(
@@ -158,22 +152,15 @@ namespace ReleaseUpdaterGui
                 AppLocalization.Get(AppStrings.ImportColumnsOk),
                 new Size(130, 32),
                 true);
-            btnOk.Margin = new Padding(0, 6, 0, 6);
             btnOk.DialogResult = DialogResult.OK;
 
-            buttons.Controls.Add(btnCancel);
-            buttons.Controls.Add(btnOk);
             CancelButton = btnCancel;
             AcceptButton = btnOk;
 
-            // The hint stands in the row of the buttons, at the left of them.
-            TableLayoutPanel bottom = UIStyles.TableLayoutPanels.CreateTransparent(columnCount: 2, rowCount: 1);
+            // The hint stands in the row of the buttons, at the left of them, and takes the room that is left.
+            TableLayoutPanel bottom = UIStyles.FlowLayoutPanels.CreateButtonRow(new Control[] { btnOk, btnCancel }, lblHint);
             bottom.Dock = DockStyle.Fill;
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260));
-            bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            bottom.Controls.Add(lblHint, 0, 0);
-            bottom.Controls.Add(buttons, 1, 0);
+            bottom.Padding = new Padding(0);
 
             layout.Controls.Add(intro, 0, 0);
             layout.Controls.Add(scrollPanel, 0, 1);

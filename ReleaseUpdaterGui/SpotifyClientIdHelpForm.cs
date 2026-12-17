@@ -68,13 +68,14 @@ namespace ReleaseUpdaterGui
             closeButton = UIStyles.Buttons.CreateStandard(
                 AppLocalization.Get(AppStrings.HelpFormClose),
                 AppLocalization.Get(AppStrings.HelpFormCloseAccessibleName),
-                new Size(96, 32));
+                new Size(96, 32),
+                true);
             closeButton.Click += (_, _) => Close();
 
             Button dashboardButton = UIStyles.Buttons.CreateStandard(
                 AppLocalization.Get(AppStrings.HelpFormDashboardButton),
                 AppLocalization.Get(AppStrings.HelpFormDashboardAccessibleName),
-                size: null);
+                isIcon: true);
             dashboardButton.Click += (_, _) => CopyRedirectUriAndOpenDashboard();
 
             TableLayoutPanel buttons = UIStyles.FlowLayoutPanels.CreateButtonRow(new Control[] { dashboardButton, closeButton });

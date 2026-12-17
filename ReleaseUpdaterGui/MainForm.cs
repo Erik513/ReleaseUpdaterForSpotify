@@ -75,7 +75,6 @@ namespace ReleaseUpdaterGui
         private Button btnUnreleasedSongs = null!;
 
         private TextBox txtOutput = null!;
-        private ToolTip spotifyAuthToolTip = null!;
         private System.Windows.Forms.Timer runAvailabilityTimer = null!;
         private Label lblElapsedTime = null!;
         private System.Threading.Timer? elapsedTimeTimer;
@@ -252,7 +251,7 @@ namespace ReleaseUpdaterGui
                 btnClientIdStatus,
                 GetClientIdStatusColors(statusKind));
             btnClientIdStatus.AccessibleName = status;
-            spotifyAuthToolTip?.SetToolTip(btnClientIdStatus, status);
+            UIStyles.Buttons.UpdateTooltip(btnClientIdStatus, status);
         }
 
         public void SetAuthenticationBusy()
@@ -684,7 +683,6 @@ namespace ReleaseUpdaterGui
             controller.CancelLogin();
             controller.CancelUpdate();
             AppLocalization.LanguageChanged -= AppLocalization_LanguageChanged;
-            spotifyAuthToolTip?.Dispose();
             runAvailabilityTimer?.Stop();
             runAvailabilityTimer?.Dispose();
             elapsedTimeTimer?.Dispose();

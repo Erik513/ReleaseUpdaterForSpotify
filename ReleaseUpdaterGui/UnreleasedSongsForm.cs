@@ -303,7 +303,7 @@ namespace ReleaseUpdaterGui
                 ActionIconButtonSize);
             btnOpenReport.Click += BtnOpenReport_Click;
 
-            // Import and export are quiet buttons: the dark gray of the report button, not the blue of their presets.
+            // Import and export are quiet buttons: the dark gray of the report and paste buttons, not the accent of their presets.
             btnImport = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Download.WithColors(UIStyles.Buttons.Presets.Document.Colors),
                 AppLocalization.Get(AppStrings.UnreleasedImport),
@@ -311,7 +311,7 @@ namespace ReleaseUpdaterGui
             btnImport.Click += BtnImport_Click;
 
             btnPaste = UIStyles.Buttons.CreateSymbol(
-                UIStyles.Buttons.Presets.Paste.WithColors(UIStyles.Buttons.Presets.Document.Colors),
+                UIStyles.Buttons.Presets.Paste,
                 AppLocalization.Get(AppStrings.UnreleasedPaste),
                 ActionIconButtonSize);
             btnPaste.Click += (_, _) => PasteFromClipboard();

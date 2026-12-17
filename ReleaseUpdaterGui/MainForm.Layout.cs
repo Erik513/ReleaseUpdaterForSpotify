@@ -44,8 +44,6 @@ namespace ReleaseUpdaterGui
             progressBar.Maximum = 100;
             progressBar.Value = 0;
 
-            spotifyAuthToolTip = UIStyles.ToolTips.CreateToolTip();
-
             btnLogin = new SymbolToggle(
                 UIStyles.Buttons.Presets.Login,
                 UIStyles.Buttons.Presets.Logout,

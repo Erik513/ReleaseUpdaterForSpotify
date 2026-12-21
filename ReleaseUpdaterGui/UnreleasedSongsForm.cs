@@ -40,11 +40,7 @@ namespace ReleaseUpdaterGui
             TrackedSongsStore songsStore,
             IUnreleasedSongsReportWriter reportWriter,
             ReleaseUpdater.Core.Services.UnreleasedSongChecker checker,
-            ISettingsStore settingsStore) : base(
-            FormOptions.CreateStandard(
-                title: AppLocalization.Get(AppStrings.UnreleasedFormTitle),
-                titleTextAlign: ContentAlignment.MiddleCenter,
-                backColor: UIStyles.Colors.BackgroundDarkElevated))
+            ISettingsStore settingsStore) : base(CreateOptions())
         {
             controller = new UnreleasedSongsController(this, songsStore, checker, reportWriter, settingsStore);
 
@@ -339,6 +335,18 @@ namespace ReleaseUpdaterGui
 
             ContentPanel.Controls.Add(mainPanel);
 
+        }
+
+        // The window remembers its place and size between runs (a long list is worth a bigger window).
+        private static FormOptions CreateOptions()
+        {
+            FormOptions options = FormOptions.CreateStandard(
+                title: AppLocalization.Get(AppStrings.UnreleasedFormTitle),
+                titleTextAlign: ContentAlignment.MiddleCenter,
+                backColor: UIStyles.Colors.BackgroundDarkElevated);
+            options.RememberBoundsKey = "unreleased";
+
+            return options;
         }
 
         // A row that is a song: not the header, not the empty row at the end of the list - also not while that row is being filled: the list has

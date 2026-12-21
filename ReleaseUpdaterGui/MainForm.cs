@@ -108,21 +108,29 @@ namespace ReleaseUpdaterGui
 
         public bool IsShuttingDown => IsClosing || IsDisposed;
 
-        public MainForm() : this(AppDataPaths.CreateDefault())
+        // The window remembers its place and size between runs, and goes back to it after a monitor that failed is there again.
+        private static FormOptions CreateOptions()
         {
-        }
-
-        /// <param name="paths">The folder with the settings, the sign-in, the reports and the song list. A test gives one of its own,
-        /// so that nothing it does in the window reaches the files of the user.</param>
-        public MainForm(AppDataPaths paths) : base(
-            FormOptions.CreateStandard(
+            FormOptions options = FormOptions.CreateStandard(
                 title: AppLocalization.Get(AppStrings.MainFormWindowTitle),
                 titleTextAlign: ContentAlignment.MiddleCenter,
                 backColor: UIStyles.Colors.BackgroundDarkElevated,
                 icon: UIStyles.Icons.LoadEmbedded(typeof(MainForm).Assembly, TitleImageResource),
                 windowIcon: UIStyles.Icons.LoadEmbeddedIcon(
                     typeof(MainForm).Assembly,
-                    "ReleaseUpdaterGui.Assets.Icons.SpotifyReleaseUpdater_48px.ico")))
+                    "ReleaseUpdaterGui.Assets.Icons.SpotifyReleaseUpdater_48px.ico"));
+            options.RememberBoundsKey = "main";
+
+            return options;
+        }
+
+        public MainForm() : this(AppDataPaths.CreateDefault())
+        {
+        }
+
+        /// <param name="paths">The folder with the settings, the sign-in, the reports and the song list. A test gives one of its own,
+        /// so that nothing it does in the window reaches the files of the user.</param>
+        public MainForm(AppDataPaths paths) : base(CreateOptions())
         {
             InitializeComponent();
 

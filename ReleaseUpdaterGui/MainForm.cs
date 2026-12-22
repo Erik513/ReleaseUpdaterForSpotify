@@ -1,3 +1,4 @@
+using ErikwnkWFUI.Helpers;
 using ErikwnkCore;
 using ErikwnkWFUI;
 using ErikwnkWFUI.Forms;
@@ -46,11 +47,6 @@ namespace ReleaseUpdaterGui
         private readonly SystemReleaseClock releaseClock = new();
         private readonly HttpClient spotifyAccountsHttpClient = new();
         private readonly HttpClient spotifyApiHttpClient = new();
-        private readonly HttpClient updateCheckHttpClient = new();
-        private readonly HttpClient selfUpdateHttpClient = new()
-        {
-            Timeout = TimeSpan.FromMinutes(10)
-        };
 
         private MainFormController controller;
         private string? currentPlaylistId;
@@ -62,7 +58,7 @@ namespace ReleaseUpdaterGui
         private Button btnClientIdStatus = null!;
         private ProgressBar progressBar = null!;
 
-        private ComboBox cmbLanguage = null!;
+        private ErikwnkWFUI.Controls.LanguageComboBox cmbLanguage = null!;
         private ErikwnkWFUI.Controls.LockableTextBox txtPlaylistName = null!;
         private NumericUpDown numLookbackDays = null!;
         private ErikwnkWFUI.Controls.LockableTextBox txtPlaylistDescription = null!;
@@ -155,11 +151,8 @@ namespace ReleaseUpdaterGui
                 reportWriter,
                 releaseClock);
 
-            appUpdater = new AppUpdater(
-                "Erik513",
-                "ReleaseUpdaterForSpotify",
-                updateCheckHttpClient,
-                selfUpdateHttpClient);
+            // Makes and keeps its two HttpClients itself (disposed with the window).
+            appUpdater = new AppUpdater("Erik513", "ReleaseUpdaterForSpotify");
             appUpdater.BeforeUpdate = _ => PrepareForUpdate();
 
             trackedSongsStore = new TrackedSongsStore(dataPaths);
@@ -384,21 +377,8 @@ namespace ReleaseUpdaterGui
         /// </summary>
         private void RequestElapsedTimeLabelUpdate()
         {
-            if (IsDisposed || !IsHandleCreated)
-            {
-                return;
-            }
-
-            try
-            {
-                BeginInvoke(UpdateElapsedTimeLabel);
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-            catch (InvalidOperationException)
-            {
-            }
+            // Called from a thread-pool timer; does nothing once the window is disposed.
+            this.BeginInvokeIfRequired(UpdateElapsedTimeLabel);
         }
 
         private void UpdateElapsedTimeLabel()
@@ -555,23 +535,17 @@ namespace ReleaseUpdaterGui
 
         private void AppLocalization_LanguageChanged(object? sender, EventArgs e)
         {
-            if (IsDisposed || !IsHandleCreated)
+            // Every change of the language (the user's pick, or the loading of the settings) refreshes the texts.
+            this.BeginInvokeIfRequired(RefreshLocalizedUi);
+        }
+
+        // Only the user's own pick in the language box is kept; the language set while the settings load is not.
+        private void LanguageBox_LanguageChosen(object? sender, EventArgs e)
+        {
+            if (!IsShuttingDown)
             {
-                return;
+                controller.SaveSettingsFromUi();
             }
-
-            // A choice in the language box (not the loading of the settings) is kept.
-            bool keepChoice = !isLoadingSettings;
-
-            BeginInvoke(() =>
-            {
-                RefreshLocalizedUi();
-
-                if (keepChoice && !IsShuttingDown)
-                {
-                    controller.SaveSettingsFromUi();
-                }
-            });
         }
 
         private void SettingsControl_Changed(object? sender, EventArgs e)
@@ -698,8 +672,7 @@ namespace ReleaseUpdaterGui
             elapsedTimeTimer?.Dispose();
             spotifyAccountsHttpClient.Dispose();
             spotifyApiHttpClient.Dispose();
-            updateCheckHttpClient.Dispose();
-            selfUpdateHttpClient.Dispose();
+            appUpdater.Dispose();
             base.OnFormClosing(e);
         }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using static ErikwnkCore.TextSimilarity;
 using static ReleaseUpdater.Core.Services.TextNormalization;
 
 namespace ReleaseUpdater.Core.Services;
@@ -126,7 +127,7 @@ internal static class VersionRules
     }
 
     internal static bool IsAmong(string word, HashSet<string> words) =>
-        words.Contains(word) || (word.Length >= 5 && words.Any(other => other.Length >= 5 && SimilarityRatio(word, other) >= SimilarityThreshold));
+        words.Contains(word) || (word.Length >= 5 && words.Any(other => other.Length >= 5 && SimilarityRatio(word, other, normalize: false) >= SimilarityThreshold));
 
     // A title that hardly belongs to another song: three words or more, or a long one. "Sammy In My Room" is one; "Revolution", "One Day" and
     // "Heal" are not (there are dozens of them), so for those the artist has to be close as well.

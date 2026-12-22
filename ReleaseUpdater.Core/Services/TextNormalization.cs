@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using static ErikwnkCore.TextSimilarity;
 
 namespace ReleaseUpdater.Core.Services;
 
@@ -14,52 +15,6 @@ internal static class TextNormalization
     internal const double SimilarityThreshold = 0.8;
 
     /// <summary>
-    /// How alike two already-normalized strings are, from 0 (nothing in
-    /// common) to 1 (identical) - one minus the Levenshtein edit distance
-    /// relative to the longer string's length, so a typo or two in a long
-    /// title costs less than the same edit distance would in a short one.
-    /// </summary>
-    internal static double SimilarityRatio(string a, string b)
-    {
-        int maxLength = Math.Max(a.Length, b.Length);
-
-        if (maxLength == 0)
-        {
-            return 1.0;
-        }
-
-        return 1.0 - ((double)LevenshteinDistance(a, b) / maxLength);
-    }
-
-    internal static int LevenshteinDistance(string a, string b)
-    {
-        int[] previousRow = new int[b.Length + 1];
-        int[] currentRow = new int[b.Length + 1];
-
-        for (int j = 0; j <= b.Length; j++)
-        {
-            previousRow[j] = j;
-        }
-
-        for (int i = 1; i <= a.Length; i++)
-        {
-            currentRow[0] = i;
-
-            for (int j = 1; j <= b.Length; j++)
-            {
-                int substitutionCost = a[i - 1] == b[j - 1] ? 0 : 1;
-                currentRow[j] = Math.Min(
-                    Math.Min(currentRow[j - 1] + 1, previousRow[j] + 1),
-                    previousRow[j - 1] + substitutionCost);
-            }
-
-            (previousRow, currentRow) = (currentRow, previousRow);
-        }
-
-        return previousRow[b.Length];
-    }
-
-    /// <summary>
     /// How alike two titles are. Compares the whole titles, and also the
     /// titles without their "extras" (a bracketed part, "- Remastered 2011",
     /// "feat. X"), because Spotify's title often carries an extra that a
@@ -70,7 +25,7 @@ internal static class TextNormalization
     /// </summary>
     internal static double TitleSimilarity(string trackedTitle, string candidateTitle)
     {
-        double whole = SimilarityRatio(Normalize(trackedTitle), Normalize(candidateTitle));
+        double whole = SimilarityRatio(Normalize(trackedTitle), Normalize(candidateTitle), normalize: false);
 
         string trackedCore = Normalize(StripExtras(trackedTitle));
         string candidateCore = Normalize(StripExtras(candidateTitle));
@@ -80,7 +35,7 @@ internal static class TextNormalization
             return whole;
         }
 
-        return Math.Max(whole, SimilarityRatio(trackedCore, candidateCore));
+        return Math.Max(whole, SimilarityRatio(trackedCore, candidateCore, normalize: false));
     }
 
     // Removes (...) and [...] parts, a note after "->", a " - ..." suffix and a "feat./ft./featuring ..." tail.
@@ -203,67 +158,5 @@ internal static class TextNormalization
         }
 
         return words.ToArray();
-    }
-
-    /// <summary>
-    /// The letters without their accents (the text is already lowercase): "beyoncé" is "beyonce", "mötley crüe" is "motley crue", and the
-    /// letters that are no accented ones but are written the other way in a plain alphabet ("pæde" is "paede", "ø" is "o", "ß" is "ss").
-    /// Spotify and a hand-typed list rarely agree on those.
-    /// </summary>
-    internal static string FoldDiacritics(string lowercase)
-    {
-        StringBuilder builder = new(lowercase.Length);
-
-        foreach (char character in lowercase.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-
-            switch (character)
-            {
-                case 'æ': builder.Append("ae"); break;
-                case 'œ': builder.Append("oe"); break;
-                case 'ø': builder.Append('o'); break;
-                case 'ß': builder.Append("ss"); break;
-                case 'đ': builder.Append('d'); break;
-                case 'ð': builder.Append('d'); break;
-                case 'ł': builder.Append('l'); break;
-                case 'þ': builder.Append("th"); break;
-                case 'ı': builder.Append('i'); break;
-                default: builder.Append(character); break;
-            }
-        }
-
-        return builder.ToString();
-    }
-
-    /// <summary>
-    /// Lowercases and strips everything but letters/digits, so spelling
-    /// differences in punctuation, spacing, or casing (the most common
-    /// mismatch between a hand-typed title and Spotify's own) don't block
-    /// an otherwise-correct match. A text with no letters or digits at all
-    /// (a band called "!!!") keeps its symbols, minus spaces, instead of
-    /// becoming empty - an empty text could never be matched.
-    /// </summary>
-    internal static string Normalize(string value)
-    {
-        StringBuilder builder = new(value.Length);
-
-        foreach (char character in FoldDiacritics(value.ToLower(CultureInfo.InvariantCulture)))
-        {
-            if (char.IsLetterOrDigit(character))
-            {
-                builder.Append(character);
-            }
-        }
-
-        if (builder.Length > 0)
-        {
-            return builder.ToString();
-        }
-
-        return string.Concat(value.Where(character => !char.IsWhiteSpace(character)));
     }
 }

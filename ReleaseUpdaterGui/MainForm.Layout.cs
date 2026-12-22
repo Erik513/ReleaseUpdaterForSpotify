@@ -66,9 +66,10 @@ namespace ReleaseUpdaterGui
             btnClientIdStatus.Click += BtnClientIdHelp_Click;
 
             // Sets UIStyles.Language itself and follows a change from elsewhere; MainForm
-            // reacts to AppLocalization.LanguageChanged (texts, saving the choice).
+            // reacts to AppLocalization.LanguageChanged (texts) and to LanguageChosen (saving the pick).
             cmbLanguage = UIStyles.ComboBoxes.CreateLanguagePrimary();
             cmbLanguage.TabStop = false;
+            cmbLanguage.LanguageChosen += LanguageBox_LanguageChosen;
 
             // The two boxes that are locked until the user presses the pencil (or F2 / Enter): the check mark or Enter accepts, Escape
             // gives the old text back. The library asks "may this be accepted?" first; the controller checks the text.
@@ -159,16 +160,14 @@ namespace ReleaseUpdaterGui
 
             btnOpenReport = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Document,
-                AppLocalization.Get(AppStrings.MainFormOpenReport),
+                () => AppLocalization.Get(AppStrings.MainFormOpenReport),
                 ActionIconButtonSize);
-            UIStyles.LocalizeTooltip(btnOpenReport, () => AppLocalization.Get(AppStrings.MainFormOpenReport));
             btnOpenReport.Click += BtnOpenReport_Click;
 
             btnUnreleasedSongs = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Search,
-                AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs),
+                () => AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs),
                 ActionIconButtonSize);
-            UIStyles.LocalizeTooltip(btnUnreleasedSongs, () => AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs));
             btnUnreleasedSongs.Click += BtnUnreleasedSongs_Click;
 
             buttonPanel.Controls.Add(btnRun.Host);
@@ -206,41 +205,35 @@ namespace ReleaseUpdaterGui
         // empty.
         private void BuildPropertyTableRows()
         {
+            propertyTable.RowHeight = PropertyRowHeight;
+
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowStatus),
-                PropertyRowHeight,
                 PropertyColumn.Percent(lblStatus, 100),
                 PropertyColumn.Absolute(btnClientIdStatus, PropertyIconColumnWidth));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowProgress),
-                PropertyRowHeight,
                 PropertyColumn.Percent(lblProgress, 50),
                 PropertyColumn.Percent(progressBar, 50));
             propertyTable.AddSection(() => AppLocalization.Get(AppStrings.MainFormSectionSettings));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowLanguage),
-                PropertyRowHeight,
                 PropertyColumn.Percent(cmbLanguage, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowSpotify),
-                PropertyRowHeight,
                 PropertyColumn.Percent(lblLoginStatus, 100),
                 PropertyColumn.Absolute(btnLogin.Host, PropertyIconColumnWidth));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowClientId),
-                PropertyRowHeight,
                 PropertyColumn.Percent(txtSpotifyClientId, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowPlaylistName),
-                PropertyRowHeight,
                 PropertyColumn.Percent(txtPlaylistName, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowPlaylistDescription),
-                PropertyRowHeight,
                 PropertyColumn.Percent(txtPlaylistDescription, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowLookbackDays),
-                PropertyRowHeight,
                 PropertyColumn.Auto(numLookbackDays));
 
         }

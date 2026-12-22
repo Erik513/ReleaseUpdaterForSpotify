@@ -61,12 +61,20 @@ public sealed class WindowRenderTests
                 using MainForm form = new(data.Paths);
                 using Bitmap picture = UITesting.Render(form);
 
+                // Set by the program (as while the settings are loaded): the texts follow, but nothing is saved.
                 AppLocalization.Language = AppLanguage.German;
                 Application.DoEvents();
 
                 TextBox clientId = (TextBox)typeof(MainForm).GetField("txtSpotifyClientId", nonPublic)!.GetValue(form)!;
                 Assert.Equal(AppLocalization.Get(ReleaseUpdater.Core.Localization.AppStrings.MainFormClientIdPlaceholder), clientId.PlaceholderText);
-                Assert.True(File.Exists(data.Paths.SettingsPath), "the choice of the language is saved in the folder of the window");
+                Assert.False(File.Exists(data.Paths.SettingsPath), "a language set by the program is not saved");
+
+                // The user's pick in the language box: saved in the folder of the window.
+                ErikwnkWFUI.Controls.LanguageComboBox languageBox = (ErikwnkWFUI.Controls.LanguageComboBox)typeof(MainForm).GetField("cmbLanguage", nonPublic)!.GetValue(form)!;
+                languageBox.SelectedIndex = languageBox.SelectedIndex == 0 ? 1 : 0;
+                Application.DoEvents();
+
+                Assert.True(File.Exists(data.Paths.SettingsPath), "the pick of the language is saved in the folder of the window");
             }
             finally
             {

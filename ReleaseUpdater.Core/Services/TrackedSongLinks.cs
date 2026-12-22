@@ -14,9 +14,8 @@ public static class TrackedSongLinks
     /// </summary>
     public static string? Normalize(string? text)
     {
-        // (A control character is no part of an address; the library refuses a space only. And a song is never on "localhost" or
-        // on an address of a host without a dot, which the library accepts.)
-        if (text is null || text.Any(char.IsControl) || !WebAddress.TryNormalize(text, out string address))
+        // (A song is never on "localhost" or on an address of a host without a dot, which the library accepts.)
+        if (!WebAddress.TryNormalize(text, out string address))
         {
             return null;
         }

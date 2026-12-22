@@ -153,6 +153,7 @@ namespace ReleaseUpdaterGui
 
             // Makes and keeps its two HttpClients itself (disposed with the window).
             appUpdater = new AppUpdater("Erik513", "ReleaseUpdaterForSpotify");
+            appUpdater.AskOnStartup = false;
             appUpdater.BeforeUpdate = _ => PrepareForUpdate();
 
             trackedSongsStore = new TrackedSongsStore(dataPaths);
@@ -499,11 +500,11 @@ namespace ReleaseUpdaterGui
             return result == DialogResult.Yes;
         }
 
-        // Looks for a newer version once, silently (no net, a slow answer or no newer version change nothing): the strip at the bottom
-        // shows a green button when there is one.
+        // Looks for a newer version once (no net, a slow answer or no newer version change nothing): the strip at the bottom shows a
+        // green button when there is one. No question at the start (AskOnStartup is off), it comes with a click on the button.
         public void BeginUpdateCheck()
         {
-            _ = versionPanel.CheckForUpdateAsync(appUpdater, UpdateCheckTimeout);
+            _ = versionPanel.CheckOnStartupAsync(appUpdater, UpdateCheckTimeout);
         }
 
         // Refreshes every piece of static (state-independent) UI text after a

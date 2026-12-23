@@ -72,4 +72,4 @@ controllers of the app with stand-ins for the windows, so nothing is shown on sc
 
 ## License
 
-All rights reserved.
+[MIT](LICENSE), Copyright (c) 2026 Erik Wink.

@@ -44,8 +44,6 @@ namespace ReleaseUpdaterGui
             progressBar.Maximum = 100;
             progressBar.Value = 0;
 
-            spotifyAuthToolTip = UIStyles.ToolTips.CreateToolTip();
-
             btnLogin = new SymbolToggle(
                 UIStyles.Buttons.Presets.Login,
                 UIStyles.Buttons.Presets.Logout,
@@ -68,9 +66,10 @@ namespace ReleaseUpdaterGui
             btnClientIdStatus.Click += BtnClientIdHelp_Click;
 
             // Sets UIStyles.Language itself and follows a change from elsewhere; MainForm
-            // reacts to AppLocalization.LanguageChanged (texts, saving the choice).
+            // reacts to AppLocalization.LanguageChanged (texts) and to LanguageChosen (saving the pick).
             cmbLanguage = UIStyles.ComboBoxes.CreateLanguagePrimary();
             cmbLanguage.TabStop = false;
+            cmbLanguage.LanguageChosen += LanguageBox_LanguageChosen;
 
             // The two boxes that are locked until the user presses the pencil (or F2 / Enter): the check mark or Enter accepts, Escape
             // gives the old text back. The library asks "may this be accepted?" first; the controller checks the text.
@@ -95,9 +94,8 @@ namespace ReleaseUpdaterGui
             txtPlaylistDescription.MaxLength = ReleaseDefaults.MaxPlaylistDescriptionLength;
             txtPlaylistDescription.EditAccepted += (_, _) => controller.PlaylistDescriptionAccepted();
             txtPlaylistDescription.LockedChanged += EditBox_LockedChanged;
-            spotifyAuthToolTip.SetToolTip(
-                txtPlaylistDescription,
-                AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionTooltip));
+            UIStyles.Localize(txtPlaylistDescription, box => box.PlaceholderText = AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionPlaceholder));
+            UIStyles.LocalizeTooltip(txtPlaylistDescription, () => AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionTooltip));
 
             numLookbackDays = UIStyles.NumericUpDowns.CreatePrimary(
                 ReleaseDefaults.MinReleaseLookbackDays,
@@ -116,9 +114,8 @@ namespace ReleaseUpdaterGui
             txtSpotifyClientId.EditAccepted += (_, _) => controller.SpotifyClientIdAccepted();
             txtSpotifyClientId.EditCancelled += (_, _) => SetSpotifyClientIdError(null);
             txtSpotifyClientId.LockedChanged += EditBox_LockedChanged;
-            spotifyAuthToolTip.SetToolTip(
-                txtSpotifyClientId,
-                AppLocalization.Get(AppStrings.MainFormClientIdTooltip));
+            UIStyles.Localize(txtSpotifyClientId, box => box.PlaceholderText = AppLocalization.Get(AppStrings.MainFormClientIdPlaceholder));
+            UIStyles.LocalizeTooltip(txtSpotifyClientId, () => AppLocalization.Get(AppStrings.MainFormClientIdTooltip));
 
             BuildPropertyTableRows();
 
@@ -163,13 +160,13 @@ namespace ReleaseUpdaterGui
 
             btnOpenReport = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Document,
-                AppLocalization.Get(AppStrings.MainFormOpenReport),
+                () => AppLocalization.Get(AppStrings.MainFormOpenReport),
                 ActionIconButtonSize);
             btnOpenReport.Click += BtnOpenReport_Click;
 
             btnUnreleasedSongs = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Search,
-                AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs),
+                () => AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs),
                 ActionIconButtonSize);
             btnUnreleasedSongs.Click += BtnUnreleasedSongs_Click;
 
@@ -183,7 +180,7 @@ namespace ReleaseUpdaterGui
             txtOutput = UIStyles.TextBoxes.CreatePrimary();
             txtOutput.Dock = DockStyle.Fill;
             txtOutput.Multiline = true;
-            txtOutput.ScrollBars = ScrollBars.None;
+            txtOutput.ScrollBars = ScrollBars.Vertical;
             txtOutput.WordWrap = true;
             txtOutput.ReadOnly = true;
             txtOutput.TabStop = false;
@@ -208,62 +205,37 @@ namespace ReleaseUpdaterGui
         // empty.
         private void BuildPropertyTableRows()
         {
+            propertyTable.RowHeight = PropertyRowHeight;
+
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowStatus),
-                PropertyRowHeight,
                 PropertyColumn.Percent(lblStatus, 100),
                 PropertyColumn.Absolute(btnClientIdStatus, PropertyIconColumnWidth));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowProgress),
-                PropertyRowHeight,
                 PropertyColumn.Percent(lblProgress, 50),
                 PropertyColumn.Percent(progressBar, 50));
             propertyTable.AddSection(() => AppLocalization.Get(AppStrings.MainFormSectionSettings));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowLanguage),
-                PropertyRowHeight,
                 PropertyColumn.Percent(cmbLanguage, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowSpotify),
-                PropertyRowHeight,
                 PropertyColumn.Percent(lblLoginStatus, 100),
                 PropertyColumn.Absolute(btnLogin.Host, PropertyIconColumnWidth));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowClientId),
-                PropertyRowHeight,
                 PropertyColumn.Percent(txtSpotifyClientId, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowPlaylistName),
-                PropertyRowHeight,
                 PropertyColumn.Percent(txtPlaylistName, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowPlaylistDescription),
-                Math.Max(PropertyRowHeight, txtPlaylistDescription.Height + 8),
                 PropertyColumn.Percent(txtPlaylistDescription, 100));
             propertyTable.AddRow(
                 () => AppLocalization.Get(AppStrings.MainFormRowLookbackDays),
-                PropertyRowHeight,
                 PropertyColumn.Auto(numLookbackDays));
 
-            CenterPropertyTableText(propertyTable);
-        }
-
-        private static void CenterPropertyTableText(Control parent)
-        {
-            foreach (Control child in parent.Controls)
-            {
-                if (child is Label label)
-                {
-                    label.TextAlign = ContentAlignment.MiddleLeft;
-                    label.Margin = new Padding(
-                        label.Margin.Left,
-                        0,
-                        label.Margin.Right,
-                        0);
-                }
-
-                CenterPropertyTableText(child);
-            }
         }
     }
 }

@@ -26,8 +26,8 @@ namespace ReleaseUpdaterGui
             EventHandler click,
             bool useAccent = true)
         {
-            // The presets bring their own colors (blue); the app's buttons carry the accent. Presets with a meaning of
-            // their own (Play is green, Stop is red) keep their colors.
+            // The app's buttons carry the accent (Logout is dark gray by itself). Presets with a meaning of their own
+            // (Play is green, Stop is red) keep their colors.
             firstPreset = useAccent ? first.WithColors(UIStyles.Colors.Sets.Primary) : first;
             secondPreset = useAccent ? second.WithColors(UIStyles.Colors.Sets.Primary) : second;
             this.firstTooltip = firstTooltip;

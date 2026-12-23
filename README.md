@@ -10,12 +10,14 @@ A small Windows app that keeps one Spotify playlist stocked with new releases fr
 - Checks every artist you follow for new albums and singles released within a configurable lookback window (1–20 days)
 - Also finds new tracks where a followed artist appears as a featured collaborator
 - Deduplicates everything it finds and replaces the contents of one playlist you choose. The playlist is created as "not on your profile" (`public: false`, so it does not show on your profile or in search); Spotify's own apps still call such a playlist public, and the Web API has no way to make it private there. If you want it private, switch it in Spotify yourself.
-- Speaks English and German (the language box in the settings)
+- Speaks English and German: at the first start it takes the language of Windows, the language box in the settings changes it
 - Writes a sortable HTML report of what was added, and what got skipped as a duplicate
 - Keeps a list of songs you are waiting for and checks Spotify for them (the search icon): titles and artists are matched loosely, so a typo, a "feat." or a "- Remastered" does not hide a release; every match is marked as confident or similar
 - Remembers where you found a waiting song: one link per row (double click opens it, Ctrl + double click changes it); only real web addresses are kept
 - Imports and exports that list as Word, Excel, CSV or JSON, and pastes a table you copied from Word or Excel (hyperlinks come along); you choose which column is the title, the artist and the link, and Ctrl+Z undoes the last import or paste
 - Describes the playlist with a text of up to 300 characters (three-line box, saved when you confirm it)
+- Remembers the place and size of its windows
+- Updates itself: a green button at the bottom of the window shows that a newer version is out
 
 ### The list of songs you are waiting for
 
@@ -33,7 +35,7 @@ The published build is self-contained: it bundles the .NET runtime, so there's n
 
 ## Getting started
 
-1. Download the latest release from the [Releases page](../../releases) and run `Release Updater for Spotify.exe`.
+1. Download the latest release from the [Releases page](../../releases) and run `ReleaseUpdaterForSpotify.exe`.
 2. Click the status button at the top (the red one, while the Client ID is missing) — it opens a short guide and copies the redirect URI you'll need.
 3. Create a free app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), paste in the redirect URI, and copy the app's Client ID back into Release Updater for Spotify.
 4. Sign in with your Spotify account.

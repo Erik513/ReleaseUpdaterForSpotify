@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using ErikwnkCore;
 using ReleaseUpdater.Core.Localization;
 
 namespace ReleaseUpdater.Core.Tests;
@@ -12,68 +13,12 @@ public sealed class AppStringsTests
 {
     private static readonly Regex Placeholder = new(@"\{(\d+)(?:[:,][^}]*)?\}", RegexOptions.Compiled);
 
-    // Verifies that every key declared in AppStrings has an English and a German text.
+    // Verifies the tables of the translations: every key has a non-empty text in both languages, no text lacks a key, and the
+    // two texts of a key use the same placeholders (the check of the library).
     [Fact]
-    public void EveryKey_HasAnEnglishAndAGermanText()
+    public void Translations_HaveNoProblems()
     {
-        Dictionary<string, string> english = Table("English");
-        Dictionary<string, string> german = Table("German");
-
-        string[] missingEnglish = Keys().Where(key => !english.ContainsKey(key)).ToArray();
-        string[] missingGerman = Keys().Where(key => !german.ContainsKey(key)).ToArray();
-
-        Assert.True(missingEnglish.Length == 0, "No English text for: " + string.Join(", ", missingEnglish));
-        Assert.True(missingGerman.Length == 0, "No German text for: " + string.Join(", ", missingGerman));
-    }
-
-    // Verifies that no text is registered for a key that no longer exists (a leftover after a rename).
-    [Fact]
-    public void NoText_BelongsToAnUnknownKey()
-    {
-        HashSet<string> keys = Keys().ToHashSet();
-
-        string[] stray = Table("English").Keys.Concat(Table("German").Keys)
-            .Where(key => !keys.Contains(key))
-            .Distinct()
-            .ToArray();
-
-        Assert.True(stray.Length == 0, "Texts without a key: " + string.Join(", ", stray));
-    }
-
-    // Verifies that both languages cover exactly the same keys.
-    [Fact]
-    public void BothLanguages_HaveTheSameKeys()
-    {
-        Assert.Equal(
-            Table("English").Keys.OrderBy(key => key, StringComparer.Ordinal),
-            Table("German").Keys.OrderBy(key => key, StringComparer.Ordinal));
-    }
-
-    // Verifies that no text is empty or blank.
-    [Fact]
-    public void NoText_IsEmpty()
-    {
-        string[] empty = Table("English").Concat(Table("German"))
-            .Where(pair => string.IsNullOrWhiteSpace(pair.Value))
-            .Select(pair => pair.Key)
-            .ToArray();
-
-        Assert.True(empty.Length == 0, "Empty texts: " + string.Join(", ", empty));
-    }
-
-    // Verifies that the English and the German text of a key use the same placeholders.
-    [Fact]
-    public void EnglishAndGerman_UseTheSamePlaceholders()
-    {
-        Dictionary<string, string> english = Table("English");
-        Dictionary<string, string> german = Table("German");
-
-        string[] different = english.Keys
-            .Where(key => german.ContainsKey(key))
-            .Where(key => !PlaceholdersOf(english[key]).SequenceEqual(PlaceholdersOf(german[key])))
-            .ToArray();
-
-        Assert.True(different.Length == 0, "Different placeholders in: " + string.Join(", ", different));
+        Assert.Empty(AppLocalization.FindProblems(Keys()));
     }
 
     // Verifies that every text formats without an exception when given enough arguments, so a

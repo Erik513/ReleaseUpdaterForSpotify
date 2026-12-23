@@ -5,6 +5,7 @@ using ErikwnkCore;
 using ReleaseUpdater.Core.Abstractions;
 using ReleaseUpdater.Core.Localization;
 using ReleaseUpdater.Core.Models;
+using static ErikwnkCore.TextSimilarity;
 using static ReleaseUpdater.Core.Services.TextNormalization;
 using static ReleaseUpdater.Core.Services.VersionRules;
 
@@ -256,7 +257,7 @@ public sealed class UnreleasedSongChecker
 
             bestArtistSimilarity = Math.Max(
                 bestArtistSimilarity,
-                SimilarityRatio(normalizedArtist, candidateArtist));
+                SimilarityRatio(normalizedArtist, candidateArtist, normalize: false));
         }
 
         return (exactArtistMatch, bestArtistSimilarity);

@@ -3,7 +3,6 @@ using ErikwnkWFUI;
 using ErikwnkWFUI.Forms;
 using ReleaseUpdater.Core.Localization;
 using ReleaseUpdater.Spotify.Auth;
-using System.Diagnostics;
 
 namespace ReleaseUpdaterGui
 {
@@ -51,12 +50,12 @@ namespace ReleaseUpdaterGui
             instructionsTextBox.Dock = DockStyle.Fill;
             instructionsTextBox.Multiline = true;
             instructionsTextBox.ReadOnly = true;
-            instructionsTextBox.ScrollBars = ScrollBars.None;
+            instructionsTextBox.ScrollBars = ScrollBars.Vertical;
             instructionsTextBox.TabStop = false;
             instructionsTextBox.WordWrap = true;
             instructionsTextBox.Margin = new Padding(0, 0, 0, 12);
 
-            FlowLayoutPanel buttons = CreateButtonRow();
+            TableLayoutPanel buttons = CreateButtons();
 
             layout.Controls.Add(instructionsTextBox, 0, 0);
             layout.Controls.Add(buttons, 0, 1);
@@ -64,31 +63,24 @@ namespace ReleaseUpdaterGui
             return layout;
         }
 
-        private FlowLayoutPanel CreateButtonRow()
+        private TableLayoutPanel CreateButtons()
         {
-            FlowLayoutPanel buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
-            buttons.Dock = DockStyle.Fill;
-            buttons.FlowDirection = FlowDirection.RightToLeft;
-            buttons.WrapContents = false;
-
             closeButton = UIStyles.Buttons.CreateStandard(
                 AppLocalization.Get(AppStrings.HelpFormClose),
                 AppLocalization.Get(AppStrings.HelpFormCloseAccessibleName),
                 new Size(96, 32),
                 true);
-            closeButton.Margin = new Padding(8, 4, 0, 4);
             closeButton.Click += (_, _) => Close();
 
             Button dashboardButton = UIStyles.Buttons.CreateStandard(
                 AppLocalization.Get(AppStrings.HelpFormDashboardButton),
                 AppLocalization.Get(AppStrings.HelpFormDashboardAccessibleName),
-                new Size(220, 32),
-                true);
-            dashboardButton.Margin = new Padding(0, 4, 0, 4);
+                isIcon: true);
             dashboardButton.Click += (_, _) => CopyRedirectUriAndOpenDashboard();
 
-            buttons.Controls.Add(closeButton);
-            buttons.Controls.Add(dashboardButton);
+            TableLayoutPanel buttons = UIStyles.FlowLayoutPanels.CreateButtonRow(new Control[] { dashboardButton, closeButton });
+            buttons.Dock = DockStyle.Fill;
+            buttons.Padding = new Padding(0);
 
             CancelButton = closeButton;
 
@@ -125,36 +117,18 @@ namespace ReleaseUpdaterGui
         private void CopyRedirectUriAndOpenDashboard()
         {
             CopyText(RedirectUri);
-            OpenDashboard();
-        }
-
-        private void OpenDashboard()
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = DashboardUrl,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                ShowError(
-                    AppLocalization.Get(AppStrings.HelpFormCouldNotOpenDashboardFormat, ex.Message));
-            }
+            UIStyles.Shell.OpenUrl(DashboardUrl, this);
         }
 
         private void CopyText(string text)
         {
-            try
+            if (UIStyles.Clipboard.TrySetText(text))
             {
-                Clipboard.SetText(text);
                 UIStyles.Toasts.ShowPrimary(AppLocalization.Get(AppStrings.HelpFormToastRedirectUriCopied), this);
             }
-            catch (Exception ex)
+            else
             {
-                ShowError(AppLocalization.Get(AppStrings.HelpFormCouldNotCopyUriFormat, ex.Message));
+                ShowError(AppLocalization.Get(AppStrings.HelpFormCouldNotCopyUri));
             }
         }
 

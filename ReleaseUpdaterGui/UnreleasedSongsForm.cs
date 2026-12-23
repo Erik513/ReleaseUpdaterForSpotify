@@ -40,11 +40,7 @@ namespace ReleaseUpdaterGui
             TrackedSongsStore songsStore,
             IUnreleasedSongsReportWriter reportWriter,
             ReleaseUpdater.Core.Services.UnreleasedSongChecker checker,
-            ISettingsStore settingsStore) : base(
-            FormOptions.CreateStandard(
-                title: AppLocalization.Get(AppStrings.UnreleasedFormTitle),
-                titleTextAlign: ContentAlignment.MiddleCenter,
-                backColor: UIStyles.Colors.BackgroundDarkElevated))
+            ISettingsStore settingsStore) : base(CreateOptions())
         {
             controller = new UnreleasedSongsController(this, songsStore, checker, reportWriter, settingsStore);
 
@@ -303,7 +299,7 @@ namespace ReleaseUpdaterGui
                 ActionIconButtonSize);
             btnOpenReport.Click += BtnOpenReport_Click;
 
-            // Import and export are quiet buttons: the dark gray of the report button, not the blue of their presets.
+            // Import and export are quiet buttons: the dark gray of the report and paste buttons, not the accent of their presets.
             btnImport = UIStyles.Buttons.CreateSymbol(
                 UIStyles.Buttons.Presets.Download.WithColors(UIStyles.Buttons.Presets.Document.Colors),
                 AppLocalization.Get(AppStrings.UnreleasedImport),
@@ -311,7 +307,7 @@ namespace ReleaseUpdaterGui
             btnImport.Click += BtnImport_Click;
 
             btnPaste = UIStyles.Buttons.CreateSymbol(
-                UIStyles.Buttons.Presets.Paste.WithColors(UIStyles.Buttons.Presets.Document.Colors),
+                UIStyles.Buttons.Presets.Paste,
                 AppLocalization.Get(AppStrings.UnreleasedPaste),
                 ActionIconButtonSize);
             btnPaste.Click += (_, _) => PasteFromClipboard();
@@ -339,6 +335,18 @@ namespace ReleaseUpdaterGui
 
             ContentPanel.Controls.Add(mainPanel);
 
+        }
+
+        // The window remembers its place and size between runs (a long list is worth a bigger window).
+        private static FormOptions CreateOptions()
+        {
+            FormOptions options = FormOptions.CreateStandard(
+                title: AppLocalization.Get(AppStrings.UnreleasedFormTitle),
+                titleTextAlign: ContentAlignment.MiddleCenter,
+                backColor: UIStyles.Colors.BackgroundDarkElevated);
+            options.RememberBoundsKey = "unreleased";
+
+            return options;
         }
 
         // A row that is a song: not the header, not the empty row at the end of the list - also not while that row is being filled: the list has

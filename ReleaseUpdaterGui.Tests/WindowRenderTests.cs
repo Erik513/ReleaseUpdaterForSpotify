@@ -1,7 +1,11 @@
+﻿using ErikwnkCore;
 using System.Drawing;
 using ErikwnkWFUI;
 using ReleaseUpdater.Core.Services;
 using ReleaseUpdaterGui;
+
+// The language of the program is one for the whole process and some tests change it: the tests run one after another.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace ReleaseUpdaterGui.Tests;
 
@@ -18,7 +22,8 @@ public sealed class WindowRenderTests
     {
         RunOnStaThread(() =>
         {
-            using MainForm form = new MainForm();
+            using TemporaryData data = new();
+            using MainForm form = new(data.Paths);
             using Bitmap picture = UITesting.Render(form);
 
             Assert.Equal(form.Width, picture.Width);
@@ -37,6 +42,139 @@ public sealed class WindowRenderTests
                 UITesting.Render(form, Path.Combine(folder, "main.png"));
             }
         });
+    }
+
+    // Verifies that the texts of the main window follow a change of the language, and that what this saves goes into the folder the
+    // window was given - never into the folder of the user.
+    [Fact]
+    public void MainForm_FollowsTheLanguage_AndSavesIntoItsOwnFolder()
+    {
+        RunOnStaThread(() =>
+        {
+            const System.Reflection.BindingFlags nonPublic = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            AppLanguage before = AppLocalization.Language;
+            using TemporaryData data = new();
+
+            try
+            {
+                AppLocalization.Language = AppLanguage.English;
+                using MainForm form = new(data.Paths);
+                using Bitmap picture = UITesting.Render(form);
+
+                // Set by the program (as while the settings are loaded): the texts follow, but nothing is saved.
+                AppLocalization.Language = AppLanguage.German;
+                Application.DoEvents();
+
+                TextBox clientId = (TextBox)typeof(MainForm).GetField("txtSpotifyClientId", nonPublic)!.GetValue(form)!;
+                Assert.Equal(AppLocalization.Get(ReleaseUpdater.Core.Localization.AppStrings.MainFormClientIdPlaceholder), clientId.PlaceholderText);
+                Assert.False(File.Exists(data.Paths.SettingsPath), "a language set by the program is not saved");
+
+                // The user's pick in the language box: saved in the folder of the window.
+                ErikwnkWFUI.Controls.LanguageComboBox languageBox = (ErikwnkWFUI.Controls.LanguageComboBox)typeof(MainForm).GetField("cmbLanguage", nonPublic)!.GetValue(form)!;
+                languageBox.SelectedIndex = languageBox.SelectedIndex == 0 ? 1 : 0;
+                Application.DoEvents();
+
+                Assert.True(File.Exists(data.Paths.SettingsPath), "the pick of the language is saved in the folder of the window");
+            }
+            finally
+            {
+                AppLocalization.Language = before;
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData("de-DE", null, "German")]
+    [InlineData("fr-FR", null, "English")]
+    [InlineData("de-DE", "English", "English")]
+    public void Start_TakesTheWindowsLanguage_OnlyWithoutSavedSettings(string windows, string? saved, string expected)
+    {
+        RunOnStaThread(() =>
+        {
+            AppLanguage before = AppLocalization.Language;
+            System.Globalization.CultureInfo culture = System.Globalization.CultureInfo.CurrentUICulture;
+            using TemporaryData data = new();
+            ReleaseUpdater.Data.Storage.JsonSettingsStore store = new(data.Paths);
+
+            try
+            {
+                if (saved is not null)
+                {
+                    store.Save(new ReleaseUpdater.Core.Models.ReleaseSettings { Language = saved });
+                }
+
+                System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(windows);
+
+                typeof(MainForm).Assembly.GetType("ReleaseUpdaterGui.Program", throwOnError: true)!
+                    .GetMethod("ApplyPersistedLanguage", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                    .Invoke(null, new object[] { data.Paths });
+
+                Assert.Equal(expected, store.Load().Language);
+                Assert.Equal(expected == "German" ? AppLanguage.German : AppLanguage.English, AppLocalization.Language);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentUICulture = culture;
+                AppLocalization.Language = before;
+            }
+        });
+    }
+
+    // The two small dialogs, in both languages: built and printed, and every button lies inside the window.
+    [Theory]
+    [InlineData(AppLanguage.English)]
+    [InlineData(AppLanguage.German)]
+    public void SmallDialogs_RenderWithAllButtonsInside(AppLanguage language)
+    {
+        RunOnStaThread(() =>
+        {
+            AppLanguage before = AppLocalization.Language;
+
+            try
+            {
+                AppLocalization.Language = language;
+                string? folder = Environment.GetEnvironmentVariable("RELEASEUPDATER_RENDER_DIR");
+                using SpotifyClientIdHelpForm help = new();
+                using LinkForm link = new("Link for Some Song: where did you find this song?", "https://example.com");
+
+                foreach (Form form in new Form[] { help, link })
+                {
+                    using Bitmap picture = UITesting.Render(form);
+                    Assert.True(CountDistinctColors(picture) > 8, "the picture shows more than a flat surface");
+
+                    foreach (Button button in FindAll<Button>(form))
+                    {
+                        Rectangle place = form.RectangleToClient(button.Parent!.RectangleToScreen(button.Bounds));
+                        Assert.True(form.ClientRectangle.Contains(place), $"{form.GetType().Name}: {button.AccessibleName} {place}");
+                    }
+
+                    if (!string.IsNullOrEmpty(folder))
+                    {
+                        UITesting.Render(form, Path.Combine(folder, $"{form.GetType().Name}-{language}.png"));
+                    }
+                }
+            }
+            finally
+            {
+                AppLocalization.Language = before;
+            }
+        });
+    }
+
+    // A data folder of its own for a test, deleted afterwards.
+    private sealed class TemporaryData : IDisposable
+    {
+        private readonly string directory = Path.Combine(Path.GetTempPath(), "SpotifyReleaseTests", Guid.NewGuid().ToString("N"));
+
+        public TemporaryData()
+        {
+            Directory.CreateDirectory(directory);
+            Paths = new ReleaseUpdater.Data.Storage.AppDataPaths(directory);
+        }
+
+        public ReleaseUpdater.Data.Storage.AppDataPaths Paths { get; }
+
+        public void Dispose() => Directory.Delete(directory, recursive: true);
     }
 
     // Verifies that the unreleased-songs window can be built and printed, and that the picture is not empty.

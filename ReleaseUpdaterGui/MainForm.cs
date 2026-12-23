@@ -1,3 +1,4 @@
+using ErikwnkWFUI.Helpers;
 using ErikwnkCore;
 using ErikwnkWFUI;
 using ErikwnkWFUI.Forms;
@@ -23,11 +24,12 @@ namespace ReleaseUpdaterGui
         private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(8);
         private const int SettingsSaveDelayMilliseconds = 400;
 
-        private DelayedAction? saveSettingsLater;
+        private Debouncer? saveSettingsLater;
         private static readonly Size PropertyIconButtonSize = new(36, 30);
         private static readonly Size ActionIconButtonSize = new(48, 34);
         private const int PropertyIconColumnWidth = 54;
         private const int PropertyRowHeight = 34;
+        private const string TitleImageResource = "ReleaseUpdaterGui.Assets.Pictures.SpotifyReleaseUpdater.png";
         private const int DescriptionLines = 3;
 
         private readonly AppDataPaths dataPaths;
@@ -45,11 +47,6 @@ namespace ReleaseUpdaterGui
         private readonly SystemReleaseClock releaseClock = new();
         private readonly HttpClient spotifyAccountsHttpClient = new();
         private readonly HttpClient spotifyApiHttpClient = new();
-        private readonly HttpClient updateCheckHttpClient = new();
-        private readonly HttpClient selfUpdateHttpClient = new()
-        {
-            Timeout = TimeSpan.FromMinutes(10)
-        };
 
         private MainFormController controller;
         private string? currentPlaylistId;
@@ -61,7 +58,7 @@ namespace ReleaseUpdaterGui
         private Button btnClientIdStatus = null!;
         private ProgressBar progressBar = null!;
 
-        private ComboBox cmbLanguage = null!;
+        private ErikwnkWFUI.Controls.LanguageComboBox cmbLanguage = null!;
         private ErikwnkWFUI.Controls.LockableTextBox txtPlaylistName = null!;
         private NumericUpDown numLookbackDays = null!;
         private ErikwnkWFUI.Controls.LockableTextBox txtPlaylistDescription = null!;
@@ -74,7 +71,6 @@ namespace ReleaseUpdaterGui
         private Button btnUnreleasedSongs = null!;
 
         private TextBox txtOutput = null!;
-        private ToolTip spotifyAuthToolTip = null!;
         private System.Windows.Forms.Timer runAvailabilityTimer = null!;
         private Label lblElapsedTime = null!;
         private System.Threading.Timer? elapsedTimeTimer;
@@ -108,17 +104,33 @@ namespace ReleaseUpdaterGui
 
         public bool IsShuttingDown => IsClosing || IsDisposed;
 
-        public MainForm() : base(
-            FormOptions.CreateStandard(
+        // The window remembers its place and size between runs, and goes back to it after a monitor that failed is there again.
+        private static FormOptions CreateOptions()
+        {
+            FormOptions options = FormOptions.CreateStandard(
                 title: AppLocalization.Get(AppStrings.MainFormWindowTitle),
                 titleTextAlign: ContentAlignment.MiddleCenter,
                 backColor: UIStyles.Colors.BackgroundDarkElevated,
-                icon: LoadTitleImage(),
-                windowIcon: LoadWindowIcon()))
+                icon: UIStyles.Icons.LoadEmbedded(typeof(MainForm).Assembly, TitleImageResource),
+                windowIcon: UIStyles.Icons.LoadEmbeddedIcon(
+                    typeof(MainForm).Assembly,
+                    "ReleaseUpdaterGui.Assets.Icons.SpotifyReleaseUpdater_48px.ico"));
+            options.RememberBoundsKey = "main";
+
+            return options;
+        }
+
+        public MainForm() : this(AppDataPaths.CreateDefault())
+        {
+        }
+
+        /// <param name="paths">The folder with the settings, the sign-in, the reports and the song list. A test gives one of its own,
+        /// so that nothing it does in the window reaches the files of the user.</param>
+        public MainForm(AppDataPaths paths) : base(CreateOptions())
         {
             InitializeComponent();
 
-            dataPaths = AppDataPaths.CreateDefault();
+            dataPaths = paths;
             settingsStore = new JsonSettingsStore(dataPaths);
             tokenStore = new FileTokenStore(dataPaths);
             clientIdProvider = new SettingsSpotifyClientIdProvider(settingsStore);
@@ -139,11 +151,10 @@ namespace ReleaseUpdaterGui
                 reportWriter,
                 releaseClock);
 
-            appUpdater = new AppUpdater(
-                "Erik513",
-                "ReleaseUpdaterForSpotify",
-                updateCheckHttpClient,
-                selfUpdateHttpClient);
+            // Makes and keeps its two HttpClients itself (disposed with the window).
+            appUpdater = new AppUpdater("Erik513", "ReleaseUpdaterForSpotify");
+            appUpdater.AskOnStartup = false;
+            appUpdater.BeforeUpdate = _ => PrepareForUpdate();
 
             trackedSongsStore = new TrackedSongsStore(dataPaths);
             unreleasedSongsReportWriter = new UnreleasedSongsReportWriter(dataPaths);
@@ -158,7 +169,7 @@ namespace ReleaseUpdaterGui
                 authService,
                 releaseUpdater);
 
-            saveSettingsLater = new DelayedAction(controller.SaveSettingsFromUi, SettingsSaveDelayMilliseconds);
+            saveSettingsLater = UIStyles.Debounce(controller.SaveSettingsFromUi, SettingsSaveDelayMilliseconds);
 
             Size = MinimumSize;
             MinimumSize = new Size(520, 740);
@@ -242,9 +253,9 @@ namespace ReleaseUpdaterGui
         {
             UIStyles.Buttons.SetColors(
                 btnClientIdStatus,
-                UIStyles.Colors.CreateSet(GetClientIdStatusColor(statusKind)));
+                GetClientIdStatusColors(statusKind));
             btnClientIdStatus.AccessibleName = status;
-            spotifyAuthToolTip?.SetToolTip(btnClientIdStatus, status);
+            UIStyles.Buttons.UpdateTooltip(btnClientIdStatus, status);
         }
 
         public void SetAuthenticationBusy()
@@ -367,21 +378,8 @@ namespace ReleaseUpdaterGui
         /// </summary>
         private void RequestElapsedTimeLabelUpdate()
         {
-            if (IsDisposed || !IsHandleCreated)
-            {
-                return;
-            }
-
-            try
-            {
-                BeginInvoke(UpdateElapsedTimeLabel);
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-            catch (InvalidOperationException)
-            {
-            }
+            // Called from a thread-pool timer; does nothing once the window is disposed.
+            this.BeginInvokeIfRequired(UpdateElapsedTimeLabel);
         }
 
         private void UpdateElapsedTimeLabel()
@@ -502,11 +500,11 @@ namespace ReleaseUpdaterGui
             return result == DialogResult.Yes;
         }
 
-        // Looks for a newer version once, silently (no net, a slow answer or no newer version change nothing): the strip at the bottom
-        // shows a green button when there is one.
+        // Looks for a newer version once (no net, a slow answer or no newer version change nothing): the strip at the bottom shows a
+        // green button when there is one. No question at the start (AskOnStartup is off), it comes with a click on the button.
         public void BeginUpdateCheck()
         {
-            _ = versionPanel.CheckForUpdateAsync(appUpdater, UpdateCheckTimeout);
+            _ = versionPanel.CheckOnStartupAsync(appUpdater, UpdateCheckTimeout);
         }
 
         // Refreshes every piece of static (state-independent) UI text after a
@@ -519,15 +517,6 @@ namespace ReleaseUpdaterGui
         {
             Text = AppLocalization.Get(AppStrings.MainFormWindowTitle);
 
-            txtPlaylistDescription.PlaceholderText = AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionPlaceholder);
-            spotifyAuthToolTip?.SetToolTip(
-                txtPlaylistDescription,
-                AppLocalization.Get(AppStrings.MainFormPlaylistDescriptionTooltip));
-            txtSpotifyClientId.PlaceholderText = AppLocalization.Get(AppStrings.MainFormClientIdPlaceholder);
-            spotifyAuthToolTip?.SetToolTip(
-                txtSpotifyClientId,
-                AppLocalization.Get(AppStrings.MainFormClientIdTooltip));
-
             btnLogin.SetTooltips(
                 AppLocalization.Get(AppStrings.MainFormSignInTooltip),
                 AppLocalization.Get(AppStrings.MainFormSignOutTooltip));
@@ -535,8 +524,6 @@ namespace ReleaseUpdaterGui
                 AppLocalization.Get(AppStrings.MainFormSignInAccessibleName),
                 AppLocalization.Get(AppStrings.MainFormSignOutAccessibleName));
 
-            UIStyles.Buttons.UpdateTooltip(btnOpenReport, AppLocalization.Get(AppStrings.MainFormOpenReport));
-            UIStyles.Buttons.UpdateTooltip(btnUnreleasedSongs, AppLocalization.Get(AppStrings.MainFormOpenUnreleasedSongs));
             btnRun.SetTooltips(
                 AppLocalization.Get(AppStrings.UpdatePlaylist),
                 AppLocalization.Get(AppStrings.MainFormCancelUpdate));
@@ -549,23 +536,17 @@ namespace ReleaseUpdaterGui
 
         private void AppLocalization_LanguageChanged(object? sender, EventArgs e)
         {
-            if (IsDisposed || !IsHandleCreated)
+            // Every change of the language (the user's pick, or the loading of the settings) refreshes the texts.
+            this.BeginInvokeIfRequired(RefreshLocalizedUi);
+        }
+
+        // Only the user's own pick in the language box is kept; the language set while the settings load is not.
+        private void LanguageBox_LanguageChosen(object? sender, EventArgs e)
+        {
+            if (!IsShuttingDown)
             {
-                return;
+                controller.SaveSettingsFromUi();
             }
-
-            // A choice in the language box (not the loading of the settings) is kept.
-            bool keepChoice = !isLoadingSettings;
-
-            BeginInvoke(() =>
-            {
-                RefreshLocalizedUi();
-
-                if (keepChoice && !IsShuttingDown)
-                {
-                    controller.SaveSettingsFromUi();
-                }
-            });
         }
 
         private void SettingsControl_Changed(object? sender, EventArgs e)
@@ -650,6 +631,24 @@ namespace ReleaseUpdaterGui
             controller.RefreshRunAvailability();
         }
 
+        // Asked after "Update now", before anything is downloaded: at the end of an update the program is closed with Application.Exit(),
+        // where the question of OnFormClosing does not work. So a running run or an open (not yet confirmed) box stops the update here.
+        private bool PrepareForUpdate()
+        {
+            if (controller.IsRunInProgress || IsSettingEditActive())
+            {
+                ShowInfo(
+                    AppLocalization.Get(AppStrings.MainFormUpdateNotNow),
+                    AppLocalization.Get(AppStrings.MainFormWindowTitle));
+
+                return false;
+            }
+
+            saveSettingsLater?.Flush();
+
+            return true;
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (controller.IsRunInProgress && !ConfirmCloseWhileRunning())
@@ -669,14 +668,12 @@ namespace ReleaseUpdaterGui
             controller.CancelLogin();
             controller.CancelUpdate();
             AppLocalization.LanguageChanged -= AppLocalization_LanguageChanged;
-            spotifyAuthToolTip?.Dispose();
             runAvailabilityTimer?.Stop();
             runAvailabilityTimer?.Dispose();
             elapsedTimeTimer?.Dispose();
             spotifyAccountsHttpClient.Dispose();
             spotifyApiHttpClient.Dispose();
-            updateCheckHttpClient.Dispose();
-            selfUpdateHttpClient.Dispose();
+            appUpdater.Dispose();
             base.OnFormClosing(e);
         }
 
@@ -699,48 +696,6 @@ namespace ReleaseUpdaterGui
 
         // Embedded (not loose Content files) so the logo and window icon survive being
         // distributed as a single self-contained exe with nothing copied alongside it.
-        private static Image? LoadTitleImage()
-        {
-            try
-            {
-                using Stream? stream = typeof(MainForm).Assembly.GetManifestResourceStream(
-                    "ReleaseUpdaterGui.Assets.Pictures.SpotifyReleaseUpdater.png");
-
-                if (stream is null)
-                {
-                    return null;
-                }
-
-                using Bitmap loaded = new(stream);
-                return new Bitmap(loaded);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private static Icon? LoadWindowIcon()
-        {
-            try
-            {
-                using Stream? stream = typeof(MainForm).Assembly.GetManifestResourceStream(
-                    "ReleaseUpdaterGui.Assets.Icons.SpotifyReleaseUpdater_48px.ico");
-
-                if (stream is null)
-                {
-                    return null;
-                }
-
-                using Icon loaded = new(stream);
-                return new Icon(loaded, loaded.Size);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
         private void SetSpotifyAuthToolTip(string text)
         {
             btnLogin.SetTooltips(text, text);
@@ -751,16 +706,16 @@ namespace ReleaseUpdaterGui
             return !txtPlaylistName.IsLocked || !txtPlaylistDescription.IsLocked || !txtSpotifyClientId.IsLocked;
         }
 
-        private static Color GetClientIdStatusColor(
+        private static ErikwnkWFUI.Styles.UIColorSet GetClientIdStatusColors(
             ClientIdStatusKind statusKind)
         {
             return statusKind switch
             {
-                ClientIdStatusKind.Missing => Color.FromArgb(190, 55, 55),
-                ClientIdStatusKind.Configured => Color.FromArgb(40, 115, 180),
-                ClientIdStatusKind.TestMode => Color.FromArgb(33, 150, 83),
-                ClientIdStatusKind.Cooldown => Color.FromArgb(190, 55, 55),
-                _ => Color.FromArgb(90, 100, 110)
+                ClientIdStatusKind.Missing => UIStyles.Colors.Sets.Red,
+                ClientIdStatusKind.Configured => UIStyles.Colors.Sets.Blue,
+                ClientIdStatusKind.TestMode => UIStyles.Colors.Sets.Green,
+                ClientIdStatusKind.Cooldown => UIStyles.Colors.Sets.Red,
+                _ => UIStyles.Colors.Sets.Gray
             };
         }
 

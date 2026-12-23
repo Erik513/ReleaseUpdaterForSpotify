@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ErikwnkCore;
 
 namespace ReleaseUpdater.Data.Storage;
 
@@ -6,7 +7,7 @@ namespace ReleaseUpdater.Data.Storage;
 /// What the three JSON stores (settings, token, tracked songs) have in common: one set of
 /// serializer options (indented, snake_case - the format of the files users already have)
 /// and one way of reading ("nothing usable there" is not an error) and writing (a temp file,
-/// then a replace, see <see cref="AtomicFile"/>).
+/// then a replace, see <see cref="ErikwnkCore.AtomicFile"/>).
 /// </summary>
 internal static class JsonFile
 {
@@ -18,7 +19,7 @@ internal static class JsonFile
 
     /// <summary>
     /// Reads and deserializes the file. A missing, empty, unreadable or damaged file - or one that
-    /// holds JSON of another shape, or "null" - gives <c>null</c>: the caller falls back to its
+    /// holds JSON of another shape, or "null" - gives <c>null</c> (a damaged one is copied to ".damaged" first): the caller falls back to its
     /// defaults, so one bad file never keeps the app from starting.
     /// </summary>
     public static T? TryRead<T>(string path) where T : class
@@ -38,6 +39,13 @@ internal static class JsonFile
             }
 
             return JsonSerializer.Deserialize<T>(json, Options);
+        }
+        catch (JsonException)
+        {
+            // Damaged: the defaults are used, and the file is kept as "<name>.damaged" before the next save replaces it.
+            AtomicFile.KeepDamaged(path);
+
+            return null;
         }
         catch
         {

@@ -122,8 +122,7 @@ public static class AppStrings
     public const string HelpFormInstructionsStep5 = "HelpForm.Instructions.Step5";
     public const string HelpFormInstructionsClosingNote = "HelpForm.Instructions.ClosingNote";
     public const string HelpFormToastRedirectUriCopied = "HelpForm.ToastRedirectUriCopied";
-    public const string HelpFormCouldNotOpenDashboardFormat = "HelpForm.CouldNotOpenDashboardFormat";
-    public const string HelpFormCouldNotCopyUriFormat = "HelpForm.CouldNotCopyUriFormat";
+    public const string HelpFormCouldNotCopyUri = "HelpForm.CouldNotCopyUri";
 
     // Program
     public const string ProgramAlreadyRunningMessage = "Program.AlreadyRunningMessage";
@@ -198,6 +197,7 @@ public static class AppStrings
     public const string UnreleasedImportReplacedFormat = "Unreleased.ImportReplacedFormat";
     public const string UnreleasedPasteNothing = "Unreleased.PasteNothing";
     public const string UnreleasedClipboardBusy = "Unreleased.ClipboardBusy";
+    public const string MainFormUpdateNotNow = "MainForm.UpdateNotNow";
     public const string UnreleasedUndoHint = "Unreleased.UndoHint";
     public const string UnreleasedUndone = "Unreleased.Undone";
     public const string UnreleasedPasteNoSongs = "Unreleased.PasteNoSongs";
@@ -367,8 +367,7 @@ public static class AppStrings
         [HelpFormInstructionsStep5] = "5. Paste the Client ID into this app and save it with the check button.",
         [HelpFormInstructionsClosingNote] = "Do not enter or share a Client Secret.",
         [HelpFormToastRedirectUriCopied] = "Redirect URI copied.",
-        [HelpFormCouldNotOpenDashboardFormat] = "Could not open the Spotify Developer Dashboard: {0}",
-        [HelpFormCouldNotCopyUriFormat] = "Could not copy the redirect URI: {0}",
+        [HelpFormCouldNotCopyUri] = "Could not copy the redirect URI. Another program may be holding the clipboard; try again.",
 
         [ProgramAlreadyRunningMessage] = "The application is already running.",
 
@@ -425,6 +424,7 @@ public static class AppStrings
         [UnreleasedImportModeFormat] = "The list has {0} songs and {1} are imported.\n\nYes: replace the list with the imported songs, in the order of the file.\nNo: add only the new songs at the end of the list.",
         [UnreleasedImportReplacedFormat] = "The list is now the {0} imported songs, in the order of the file ({1} twins left out, {2} entries skipped).",
         [UnreleasedPasteNothing] = "The clipboard contains no text.",
+        [MainFormUpdateNotNow] = "Please finish or stop the running update of the playlist, and confirm or cancel an open entry, before the program is updated.",
         [UnreleasedUndoHint] = " Ctrl+Z undoes it.",
         [UnreleasedUndone] = "The list is back as it was before the import.",
         [UnreleasedClipboardBusy] = "The clipboard is in use by another program. Try again.",
@@ -575,7 +575,7 @@ public static class AppStrings
         [HelpFormTitle] = "Spotify Client-ID",
         [HelpFormClose] = "Schließen",
         [HelpFormCloseAccessibleName] = "Spotify Client-ID-Hilfe schließen",
-        [HelpFormDashboardButton] = "URI kopieren & Dashboard öffnen",
+        [HelpFormDashboardButton] = "URI kopieren und Dashboard öffnen",
         [HelpFormDashboardAccessibleName] = "Redirect-URI kopieren und Spotify Developer Dashboard öffnen",
         [HelpFormInstructionsIntro] = "Release Updater for Spotify enthält keine gemeinsam genutzte Spotify Client-ID. Jeder Nutzer muss seine eigene Client-ID erstellen und eingeben.",
         [HelpFormInstructionsHeading] = "So erstellst du deine Spotify Client-ID:",
@@ -586,8 +586,7 @@ public static class AppStrings
         [HelpFormInstructionsStep5] = "5. Füge die Client-ID in diese App ein und speichere sie mit der Häkchen-Schaltfläche.",
         [HelpFormInstructionsClosingNote] = "Gib kein Client Secret ein und teile es nicht.",
         [HelpFormToastRedirectUriCopied] = "Redirect-URI kopiert.",
-        [HelpFormCouldNotOpenDashboardFormat] = "Das Spotify Developer Dashboard konnte nicht geöffnet werden: {0}",
-        [HelpFormCouldNotCopyUriFormat] = "Die Redirect-URI konnte nicht kopiert werden: {0}",
+        [HelpFormCouldNotCopyUri] = "Die Redirect-URI konnte nicht kopiert werden. Vielleicht belegt gerade ein anderes Programm die Zwischenablage; versuche es noch einmal.",
 
         [ProgramAlreadyRunningMessage] = "Die Anwendung wird bereits ausgeführt.",
 
@@ -644,6 +643,7 @@ public static class AppStrings
         [UnreleasedImportModeFormat] = "Die Liste hat {0} Songs, importiert werden {1}.\n\nJa: Liste durch die importierten Songs ersetzen, in der Reihenfolge der Datei.\nNein: nur die neuen Songs am Ende der Liste ergänzen.",
         [UnreleasedImportReplacedFormat] = "Die Liste besteht jetzt aus den {0} importierten Songs, in der Reihenfolge der Datei ({1} doppelte weggelassen, {2} Einträge übersprungen).",
         [UnreleasedPasteNothing] = "Die Zwischenablage enthält keinen Text.",
+        [MainFormUpdateNotNow] = "Bitte erst den laufenden Playlist-Lauf beenden oder stoppen und eine offene Eingabe bestätigen oder verwerfen, dann das Programm aktualisieren.",
         [UnreleasedUndoHint] = " Strg+Z macht es rückgängig.",
         [UnreleasedUndone] = "Die Liste ist wieder so wie vor dem Import.",
         [UnreleasedClipboardBusy] = "Die Zwischenablage wird gerade von einem anderen Programm verwendet. Bitte erneut versuchen.",

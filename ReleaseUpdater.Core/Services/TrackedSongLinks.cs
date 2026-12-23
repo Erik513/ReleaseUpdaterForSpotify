@@ -1,3 +1,5 @@
+using ErikwnkCore;
+
 namespace ReleaseUpdater.Core.Services;
 
 /// <summary>
@@ -12,41 +14,13 @@ public static class TrackedSongLinks
     /// </summary>
     public static string? Normalize(string? text)
     {
-        string trimmed = text?.Trim() ?? string.Empty;
-
-        if (trimmed.Length == 0 || trimmed.Any(char.IsWhiteSpace) || trimmed.Any(char.IsControl))
+        // (A song is never on "localhost" or on an address of a host without a dot, which the library accepts.)
+        if (!WebAddress.TryNormalize(text, out string address))
         {
             return null;
         }
 
-        if (!trimmed.Contains("://", StringComparison.Ordinal))
-        {
-            // (A scheme without "//" - "javascript:alert(1)", "mailto:x" - is no address either: a colon before the first slash.)
-            int colon = trimmed.IndexOf(':');
-            int slash = trimmed.IndexOf('/');
-
-            if (colon >= 0 && (slash < 0 || colon < slash) && !IsPort(trimmed, colon))
-            {
-                return null;
-            }
-
-            if (!trimmed.Contains('.', StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            trimmed = "https://" + trimmed;
-        }
-
-        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
-            string.IsNullOrEmpty(uri.Host) ||
-            !uri.Host.Contains('.', StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        return uri.AbsoluteUri;
+        return new Uri(address).Host.Contains('.', StringComparison.Ordinal) ? address : null;
     }
 
     /// <summary>Whether a cell of a table looks like a link (begins with http://, https:// or www.): used to find the column of the links.</summary>
@@ -57,18 +31,5 @@ public static class TrackedSongLinks
         return trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
             trimmed.StartsWith("www.", StringComparison.OrdinalIgnoreCase);
-    }
-
-    // "example.com:8080/x" - the colon is a port, not a scheme.
-    private static bool IsPort(string text, int colon)
-    {
-        int end = colon + 1;
-
-        while (end < text.Length && char.IsDigit(text[end]))
-        {
-            end++;
-        }
-
-        return end > colon + 1 && (end == text.Length || text[end] == '/');
     }
 }
